@@ -1363,6 +1363,25 @@ function resetOpponent(x) {
 }
 // easy AI: slow decisions, short attack list, blocks or backs off only sometimes
 // AI levels: how fast it decides, how well it reads and blocks, how fast it kicks, whether it counters
+// ---------- simulation statistics: every attempt of every technique and how it ended ----------
+const SIM = { run: false, bot: false, pl: null, att: [null, null], cur: null };
+const techKey = (name, w) => name + (PAIRS[name] && w > 0.5 ? ':kafa' : '');
+function simRec(side, k, f, n = 1) {
+  if (!SIM.cur) return;
+  const T = SIM.cur.tech[side], r = T[k] || (T[k] = {});
+  r[f] = (r[f] || 0) + n;
+}
+function simAtt(side, name, w, jam) {
+  if (!SIM.cur) return;
+  const a = SIM.att[side]; if (a && !a.res) simRec(side, a.k, 'miss');
+  SIM.att[side] = { k: techKey(name, w), res: null, jam };
+  simRec(side, SIM.att[side].k, 'att');
+}
+function simRes(side, res, pts = 0) {
+  const a = SIM.att[side]; if (!SIM.cur || !a || a.res) return;
+  a.res = res; simRec(side, a.k, res); if (pts) simRec(side, a.k, 'pts', pts);
+}
+const simFx = (side, f) => { const a = SIM.att[side]; if (SIM.cur && a) simRec(side, a.k, f); };
 const AI_LEVELS = {
   easy: { label: 'Kolay', think: [0.55, 0.8], block: 0.3, guess: 0.65, dodge: 0.12, ks: 0.88, attack: 0.42, charge: 0.15, counter: 0, rest: 20, range: [1.02, 1.45],
     kicks: [['dollyo', 0, 0.28], ['dollyo_front', 0, 0.08], ['ap', 0, 0.14], ['dollyo', 0.75, 0.16], ['yop', 0, 0.12], ['naeryo', 0, 0.1], ['dwi', 0, 0.12]] },
@@ -1373,14 +1392,22 @@ const AI_LEVELS = {
 };
 let AIL = AI_LEVELS.easy;
 function aiPick() { let r = Math.random(); for (const k of AIL.kicks) { if ((r -= k[2]) <= 0) return k; } return AIL.kicks[0]; }
+// the opponent plays by the player's stamina rules: same costs (charge included), and a kick thrown without
+// enough stamina comes out slower, lower and weaker; below 4 nothing comes out
 function aiKick(k) {
-  const [name, w] = k, cost = kickCost(name, w, 0);
-  if (O.st < cost + 2 || !KICKS[name]) { O.goal = -1; return; }
+  let [name, w] = k;
+  if (!KICKS[name]) return;
+  let charge = Math.random() < AIL.charge ? 0.4 + Math.random() * 0.5 : 0;
+  const cost = kickCost(name, w, 0) + 8 * charge;
+  if (O.st < cost + 2) { O.goal = -1; return; }                    // the AI's own choice: rest rather than throw a tired kick
+  if (O.st < 4) { O.goal = -1; return; }
+  const tired = O.st < cost;
+  if (tired) { w *= 0.6; charge *= 0.5; }
   const jam = !(state.stance < 0 && KICKS[name].turn) && tooClose(name, w, opp.position.x - fighter.position.x, 0);
-  oSpend(jam ? cost * 0.5 : cost); O.jam = jam;
+  oSpend(jam ? cost * 0.5 : cost); O.jam = jam; simAtt(1, name, w, jam);
   const lg = KICKS[name].leg || 'R';
   state.kickScoredO = false; O.landed = false;
-  Object.assign(O, { charge: Math.random() < AIL.charge ? 0.4 + Math.random() * 0.5 : 0, prevFoot: null, contact: null, kick: name, w, t: 0, ks: KICK_SPEED * AIL.ks, leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
+  Object.assign(O, { tired, charge, prevFoot: null, contact: null, kick: name, w, t: 0, ks: (tired ? 1.0 : KICK_SPEED) * AIL.ks, leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
 }
 function aiThink(dt) {
   const d = opp.position.x - fighter.position.x;
@@ -1420,6 +1447,80 @@ function aiThink(dt) {
   if (r < AIL.attack) aiKick(aiPick());
   else O.goal = r < AIL.attack + 0.2 ? 1 : r < AIL.attack + 0.4 ? -1 : 0;
 }
+const BOT = { think: 0, goal: 0, plan: null, sawKick: false, blockT: 0, lvl: 0.5 };
+function botKick([name, w]) {
+  const L = SIM.pl;
+  if (!KICKS[name] || state.st < kickCost(name, w, 0) + 2) { BOT.goal = -1; return; }
+  startKick(name, w, 0, Math.random() < L.charge ? 0.4 + Math.random() * 0.5 : 0);
+  if (state.kick === name) state.kspeed *= L.ks;
+  BOT.plan = null; BOT.goal = 0;
+}
+function botThink(dt) {
+  for (const k of ['arrowright', 'arrowleft', ' ', 'arrowup', 'arrowdown']) keys[k] = false;
+  if (GAME.phase !== 'fight' || !canAct()) { BOT.blockT = 0; return; }
+  const L = SIM.pl, d = opp.position.x - fighter.position.x, R = Math.random;
+  // like the opponent AI (which never walks past COURT_X + 3.5), the bot doesn't back over the line on its own
+  const move = () => { if (BOT.goal < 0 && fighter.position.x < COURT_X - 3.5) BOT.goal = 0; keys.arrowright = BOT.goal > 0; keys.arrowleft = BOT.goal < 0; };
+  if (isDown(1)) { BOT.goal = d < 1.5 ? -1 : 0; BOT.plan = null; return move(); }
+  if (O.kick && !BOT.sawKick && !isDown(1)) {           // reacting to the opponent's kick
+    BOT.sawKick = true;
+    if (!state.kick) {
+      const K = KICKS[O.kick], closed = state.stance < 0, r = R();
+      if (L.counter && O.kick === 'mireo' && R() < Math.min(0.9, L.counter * 1.4) && d < 1.6) return botKick([R() < 0.6 ? 'dwi' : 'bandae', 0]);
+      if (L.counter && R() < L.counter && d < 1.45 && K && !K.turn) {
+        if (closed && O.kick === 'yop') return botKick(['naeryo', 0]);
+        if (closed && K.leg === 'R') return botKick(['dwi', 0]);
+        if (R() < 0.5) return botKick(['dollyo', 0]);
+      }
+      if (r < L.block) { BOT.blockT = 0.75; const band = needBand(O.kick, isHeadKick(O.kick, O.w)); BOT.lvl = (R() < L.guess ? band : 3 - band) === 2 ? 1 : 0.5; }
+      else if (r < L.block + L.dodge) { BOT.goal = -1; BOT.think = 0.45; }
+    }
+  }
+  if (!O.kick) BOT.sawKick = false;
+  if (BOT.blockT > 0) { BOT.blockT -= dt; keys[' '] = true; keys.arrowup = BOT.lvl === 1; return move(); }
+  if (state.kick) return;
+  if (BOT.plan && d <= 1.32) return botKick(BOT.plan);
+  if (d < 1.0 && R() < dt * (L.counter ? 1.6 : 0.8)) return botKick([R() < 0.6 ? 'jireugi' : 'jireugi_rear', 0]);
+  BOT.think -= dt; if (BOT.think > 0) return move();
+  BOT.think = L.think[0] + R() * L.think[1];
+  if (SIM.switch && R() < SIM.switch) switchStance();
+  const pick = () => { let r = R(); for (const k of L.kicks) { if ((r -= k[2]) <= 0) return k; } return L.kicks[0]; };
+  if (state.st < L.rest) { BOT.goal = d < 1.9 ? -1 : 0; BOT.plan = null; return move(); }
+  if (d > L.range[1]) { BOT.goal = 1; if (R() < 0.4) BOT.plan = pick(); return move(); }
+  if (d < L.range[0]) { BOT.goal = -1; return move(); }
+  const r = R();
+  if (r < L.attack) return botKick(pick());
+  BOT.goal = r < L.attack + 0.2 ? 1 : r < L.attack + 0.4 ? -1 : 0; move();
+}
+// headless runner: one whole match between two AI levels, ticked at 60 Hz with no drawing
+const SIMAPI = {
+  start(pl, ol, opts = {}) {
+    SIM.run = true; SIM.bot = true; SIM.pl = AI_LEVELS[pl]; SIM.switch = opts.switch ?? 0;
+    SIM.cur = { pl, ol, sw: SIM.switch, tech: [{}, {}], pen: [], ko: null, crits: 0, ticks: 0 }; SIM.att = [null, null];
+    Object.assign(BOT, { think: 0, goal: 0, plan: null, sawKick: false, blockT: 0 });
+    if (!ME) ME = { name: 'BOT', code: 'TUR' };
+    TIMERS.length = 0; TOUR.on = false; GAME.paused = false;
+    state.stance = 1; state.score = 0; state.scoreR = 0;
+    AIL = AI_LEVELS[ol]; GAME.stage = ''; setNames(ME, { name: 'AI', code: 'KOR' });
+    GAME.mode = 'match'; GAME.round = 1; GAME.wins = [0, 0]; GAME.total = [0, 0]; GAME.log = []; state.tot = 100; O.tot = 100; END.win = -2;
+    document.getElementById('menu').classList.remove('open');
+    startRound();
+  },
+  run(n = 3000) {                     // returns the match record once it is over
+    const dt = 1 / 60;
+    for (let i = 0; i < n; i++) {
+      tick(dt); SIM.cur.ticks++;
+      if (GAME.phase === 'over') {
+        for (const s of [0, 1]) { const a = SIM.att[s]; if (a && !a.res) simRec(s, a.k, 'miss'); }
+        const M = SIM.cur;
+        M.wins = GAME.wins.slice(); M.log = GAME.log; M.winner = M.ko != null ? 1 - M.ko : GAME.wins[0] > GAME.wins[1] ? 0 : 1;
+        SIM.cur = null; return M;
+      }
+      if (SIM.cur.ticks > 60 * 60 * 12) { const M = SIM.cur; M.timeout = true; SIM.cur = null; return M; }
+    }
+    return null;
+  },
+};
 function oppCheckHit(dt, pose, look) {
   const s = O.leg, PU = KICKS[O.kick].punch, A = segA(P2, s, O.kick), T = segT(P2, s, O.kick), pv = O.prevFoot || [A, T];
   const c = sweep(pv[0], pv[1], A, T, PU ? [PZ[0]] : [PZ[1], PZ[0]]);
@@ -1427,7 +1528,7 @@ function oppCheckHit(dt, pose, look) {
   if (!O.contact) O.contact = { speed: PU ? 1 : tipSpeed(P2, s, oppKickPose, O.t, O.ks, { pose, look }, dt * O.ks) };
   if (!trackContact(O.contact, c, dt, O.t > KICKS[O.kick].hit[1] + 0.04)) return false;
   const C = O.contact; O.contact = null;
-  resolveHit(1, { z: C.z, center: C.best }, O.kick, O.w, C.speed, O.charge || 0, false);
+  resolveHit(1, { z: C.z, center: C.best }, O.kick, O.w, C.speed, O.charge || 0, !!O.tired);
   return true;
 }
 function updateOpponent(dt, t, ai) {
@@ -1437,7 +1538,7 @@ function updateOpponent(dt, t, ai) {
   if (O.stun > 0) O.stun -= dt;
   if (ai && !(O.stun > 0)) aiThink(dt);
   let pose;
-  if (O.jam && O.kick && O.t >= KICKS[O.kick].hit[0] * 0.55) { O.jam = false; cancelOppKick(0.26); }
+  if (O.jam && O.kick && O.t >= KICKS[O.kick].hit[0] * 0.55) { O.jam = false; simRes(1, 'jam'); cancelOppKick(0.26); }
   if (O.kick) {
     let tn = O.t + dt * O.ks;
     if (O.downHold && KICKS[O.kick].holdT != null) tn = Math.min(tn, KICKS[O.kick].holdT);
@@ -1457,7 +1558,9 @@ function updateOpponent(dt, t, ai) {
   } else {
     let dir = ai && !(O.stun > 0) ? O.goal : 0;
     O.blockT -= dt;
-    O.blockW = Math.max(0, Math.min(1, O.blockW + (O.blockT > 0 ? dt / 0.09 : -dt / 0.15)));
+    const oBlk = O.blockT > 0 && O.st > 0;
+    if (O.blockT > 0 && !(O.st > 0)) O.blockT = 0;                 // out of stamina: the guard drops, as for the player
+    O.blockW = Math.max(0, Math.min(1, O.blockW + (oBlk ? dt / 0.09 : -dt / 0.15)));
     let nx = opp.position.x - dir * dt * (O.blockW > 0.3 ? 0.7 : 1.15);
     const minX = fighter.position.x + 0.62, maxX = COURT_X + 3.5;
     if (nx < minX) { nx = Math.max(opp.position.x, minX); if (dir > 0) dir = 0; }
@@ -1472,8 +1575,11 @@ function updateOpponent(dt, t, ai) {
     pose = emotionLayer(pose, 1, t);
     for (const sd of 'LR') { pose['f' + sd].p[0] = OFEET[sd].x - oppBase(); pose['f' + sd].p[1] += footLift(sd, OFEET); }
     if (O.from && O.blend < 1) { O.blend = Math.min(1, O.blend + dt / O.idleBlendT); pose = lerpPose(O.from, pose, sstep(0, 1, O.blend)); }
-    if (O.stDelay <= 0) O.st = Math.min(capOf(O.tot ?? 100), O.st + (dir ? 10.5 : 12) * dt);
+    if (dir) { O.st = Math.max(0, O.st - STAM.walk * dt); O.tot = Math.max(0, (O.tot ?? 100) - STAM.walk * dt * TOT.wear); }
+    if (oBlk) { O.st = Math.max(0, O.st - STAM.block * dt); O.stDelay = Math.max(O.stDelay, 0.2); }
+    if (O.stDelay <= 0 && !oBlk) O.st = Math.min(capOf(O.tot ?? 100), O.st + (dir ? STAM.regenWalk : STAM.regenIdle) * dt);
   }
+  O.st = Math.min(O.st, capOf(O.tot ?? 100));
   O.last = pose;
   applyPose(mirrorPose(pose), look, P2);      // open stance (right foot forward) so both fighters show their chest to the camera
   updateZones();
@@ -1873,6 +1979,7 @@ function startKick(name, w = 0, mv = curMove(), charge = 0) {
   state.reachD = KICKS[name].reach ? Math.min(0.8, Math.max(0.25, (opp.position.x - fighter.position.x) - 1.2)) : 0;
   const lg = KICKS[name].leg || 'R'; state.leg = state.stance > 0 ? lg : (lg === 'L' ? 'R' : 'L');
   state.from = state.last; state.blend = 0; state.hitDone = false;
+  simAtt(0, name, state.w, jam);
   state.charge = tired ? charge * 0.5 : charge; state.whiff = false; state.started = true; state.prevFoot = null; state.chargeV = 0; state.contact = null; state.kickScored = false; state.landed = false;
 }
 function runTech(id, mv, charge = 0) {
@@ -2071,6 +2178,7 @@ const isDown = (who) => {
   return !!(K && K.fall && (K.knock || t > K.hit[1]));
 };
 function knockdown(who, hold = false) {
+  if ((who ? O : state).kick && !isDown(who)) simRes(who, 'kesildi');
   if (who === 0) {
     const p0 = state.stance > 0 ? state.last : mirrorPose(state.last);
     setHiddenKick('__fallP', makeKnockdown(p0));
@@ -2083,12 +2191,12 @@ function knockdown(who, hold = false) {
 }
 function resolveHit(side, c, kickName, w, speed, charge, tired) {
   const head = c.z.pts === 3, tk = !!KICKS[kickName].turn;
-  if (isDown(side ? 0 : 1)) { say('Yerdeki rakibe puan yok'); return; }
+  if (isDown(side ? 0 : 1)) { simRes(side, 'yerde'); say('Yerdeki rakibe puan yok'); return; }
   const tgt = side ? { kick: state.kick, blockW: state.blockW, lvl: state.blockLvl } : { kick: O.kick, blockW: O.blockW, lvl: O.blockLvl };
   const react = side ? playerReact : oppReact;
   if (!tgt.kick && tgt.blockW > 0.6 && blockBand(tgt.lvl) === needBand(kickName, head)) {
     react(head, true); push(side ? 0 : 1, kickName, head, 0.6); VFX.impact(c.z.c, 0.5, 'block');
-    if (side) spend(3); else oSpend(3);
+    if (side) spend(3); else oSpend(3); simRes(side, 'blok');
     say(side ? 'Blokladın' : NM(1) + ' blokladı'); return;
   }
   // critical counters (closed stance = both fighters lead with the same foot):
@@ -2101,9 +2209,9 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
     (['dwi', 'bandae', 'dwi_fall', 'bandae_fall'].includes(kickName) && tk2.leg === 'R' && !tk2.turn) ||
     (kickName === 'naeryo' && tgt.kick === 'yop'));
   if (KICKS[kickName].punch) {                 // punch: a clean straight to the protector is 1 point, nothing more
-    if (c.center < 0.12) { react(false, true); VFX.impact(c.z.c, 0.5, 'weak'); say(`${NM(side)} · yumruk sıyırdı`); return; }
+    if (c.center < 0.12) { simRes(side, 'zayif'); react(false, true); VFX.impact(c.z.c, 0.5, 'weak'); say(`${NM(side)} · yumruk sıyırdı`); return; }
     react(false, true); push(side ? 0 : 1, kickName, false, 1); VFX.impact(c.z.c, 0.95, 'hit'); FX.word = '';
-    showPts(side, 1, 'yumruk', c.z.c, 'punch');
+    simRes(side, 'puan', 1); showPts(side, 1, 'yumruk', c.z.c, 'punch');
     if (side) state.kickScoredO = true; else state.kickScored = true;
     return;
   }
@@ -2113,8 +2221,9 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   if (crit) q *= 1.3;
   if (vsPush) q *= 1.25;
   const need = head ? (tk ? THR.turnHead : THR.head) : (tk ? THR.turnBody : THR.body);
-  if (q < need) { react(head, true); push(side ? 0 : 1, kickName, head, 0.5); VFX.impact(c.z.c, q / need, 'weak'); say(`${NM(side)} · temas zayıf, puan yok`); dud(c.z.c, side, q / need); return; }
+  if (q < need) { simRes(side, 'zayif'); react(head, true); push(side ? 0 : 1, kickName, head, 0.5); VFX.impact(c.z.c, q / need, 'weak'); say(`${NM(side)} · temas zayıf, puan yok`); dud(c.z.c, side, q / need); return; }
   const pts = tk ? c.z.pts * 2 : c.z.pts;
+  simRes(side, 'puan', pts); if (tgt.kick) simFx(side, 'karsi');
   VFX.impact(c.z.c, q / need, 'hit'); FX.word = crit ? 'KRİTİK' : powerWord(q / need);
   react(head); push(side ? 0 : 1, kickName, head, 0.8 + 0.4 * charge);
   showPts(side, pts, c.z.name + (tk ? ' · dönerek' : '') + (!side && state.move ? ' · ' + MOVES[state.move] : '') + (tgt.kick ? ' · karşı vuruş' : ''), c.z.c, tk ? 'turn' : head ? 'head' : 'body');
@@ -2122,10 +2231,10 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   const totDmg = 2 + pts * 0.5 + Math.max(0, q - 0.9) * 30 + charge * 8 + (crit ? 35 : 0);
   if (side) { spend(2 + pts); state.tot = Math.max(0, state.tot - totDmg); state.kickScoredO = true; }
   else { oSpend(2 + pts); O.tot = Math.max(0, O.tot - totDmg); state.kickScored = true; }
-  if (crit) { critical(side ? 0 : 1, c.z.c); return; }
-  if (vsPush) { if (q >= THR.stun * 0.85) critical(side ? 0 : 1, c.z.c); else knockdown(side ? 0 : 1); return; }
-  if (q >= THR.stun && tgt.kick) knockdown(side ? 0 : 1);         // caught on one leg by a heavy kick: goes down
-  else if (q >= THR.stun) stun(side ? 0 : 1, clamp(0.45 + (q - THR.stun) * 2.2, 0.45, 1.1) * (head ? 1.3 : 1));
+  if (crit) { simFx(side, 'kritik'); critical(side ? 0 : 1, c.z.c); return; }
+  if (vsPush) { if (q >= THR.stun * 0.85) { simFx(side, 'kritik'); critical(side ? 0 : 1, c.z.c); } else { simFx(side, 'dusurdu'); knockdown(side ? 0 : 1); } return; }
+  if (q >= THR.stun && tgt.kick) { simFx(side, 'dusurdu'); knockdown(side ? 0 : 1); }         // caught on one leg by a heavy kick: goes down
+  else if (q >= THR.stun) { simFx(side, 'sersem'); stun(side ? 0 : 1, clamp(0.45 + (q - THR.stun) * 2.2, 0.45, 1.1) * (head ? 1.3 : 1)); }
   // a clean hit stops a kick in its wind-up — except a back-turning kick in closed stance, which carries through
   else if (!side && O.kick && O.t < KICKS[O.kick].hit[0] && !(state.stance < 0 && KICKS[O.kick].turn)) cancelOppKick(0.12);
   else if (side && state.kick && state.t < KICKS[state.kick].hit[0] && !(state.stance < 0 && KICKS[state.kick].turn)) cancelKick(0.12);
@@ -2153,9 +2262,10 @@ function stunLayer(p, s, t) {
   p.hL.p[1] -= 0.14 * k; p.hR.p[1] -= 0.12 * k; p.hL.p[2] -= 0.05 * k; p.look = 1 - 0.6 * k;
 }
 function cancelKick(bt) {
+  simRes(0, 'kesildi');
   state.jam = false; state.kick = null; state.queued = null; state.from = state.last; state.blend = 0; state.idleBlendT = bt; FEET.ok = false; state.charge = 0; state.contact = null;
 }
-function cancelOppKick(bt) { O.jam = false; O.contact = null; O.kick = null; O.from = O.last; O.blend = 0; O.idleBlendT = bt; OFEET.ok = false; }
+function cancelOppKick(bt) { simRes(1, 'kesildi'); O.jam = false; O.contact = null; O.kick = null; O.from = O.last; O.blend = 0; O.idleBlendT = bt; OFEET.ok = false; }
 // leg clash: both fighters kicking and their kicking legs (knee → toe) meet in the middle
 function segDist(p1, q1, p2, q2) {
   let m = 9;
@@ -2176,9 +2286,10 @@ function checkClash() {
   const closed = state.stance < 0, pT = closed && Kp.turn, oT = closed && Ko.turn;
   if (pT && oT) return;
   if (pT || oT) {
-    if (pT) { cancelOppKick(0.16); oppReact(false, true); } else { cancelKick(0.16); playerReact(false, true); }
+    if (pT) { simRes(1, 'carpisma'); cancelOppKick(0.16); oppReact(false, true); } else { simRes(0, 'carpisma'); cancelKick(0.16); playerReact(false, true); }
     say('Dönerek tekme geçti'); return;
   }
+  simRes(0, 'carpisma'); simRes(1, 'carpisma');
   cancelKick(0.16); cancelOppKick(0.16);
   playerReact(false, true); oppReact(false, true);
   spend(4); oSpend(4);
@@ -2266,11 +2377,20 @@ const clock = new THREE.Clock();
 let time = 0, first = true;
 const TEST = location.search.includes('test');
 function loop() {
-  if (TEST) return;
+  if (TEST || SIM.run) return;
   let dt = Math.min(clock.getDelta(), 1 / 15);
   if (ED.on) { edLoop(dt); requestAnimationFrame(loop); return; }
   pollPad();
   if (GAME.paused && GAME.mode !== 'menu') { frame(dt); POST.render(); requestAnimationFrame(loop); return; }   // paused match: frozen
+  tick(dt);
+  autoQuality(clock.elapsedTime);
+  frame(first ? 0 : dt); first = false;
+  POST.render();
+  requestAnimationFrame(loop);
+}
+// one step of game logic (no drawing) — the simulator calls this directly, many times per second
+function tick(dt) {
+  if (SIM.bot && GAME.mode === 'match') botThink(dt);
   VFX.update(dt);
   if (FX.stop > 0) { FX.stop -= dt; dt *= 0.06; }
   if (state.slow) dt *= 0.25;
@@ -2294,10 +2414,10 @@ function loop() {
   }
   const act = canAct();
   updateOpponent(dt, time, GAME.mode === 'match' && GAME.phase === 'fight');
-  updateReferee(dt, time); updateCoaches(dt, time); cerUpdate(dt);
+  updateReferee(dt, time); if (!SIM.run) updateCoaches(dt, time); cerUpdate(dt);
   const lookAt = oppLook();
   let pose;
-  if (state.jam && state.kick && state.t >= KICKS[state.kick].hit[0] * 0.55) { state.jam = false; cancelKick(0.26); }
+  if (state.jam && state.kick && state.t >= KICKS[state.kick].hit[0] * 0.55) { state.jam = false; simRes(0, 'jam'); cancelKick(0.26); }
   if (state.kick) {
     let tn = state.t + dt * state.kspeed;
     if (state.downHold && KICKS[state.kick].holdT != null) tn = Math.min(tn, KICKS[state.kick].holdT);
@@ -2413,18 +2533,12 @@ function loop() {
     if (Kf && Kf.fall && !state.landed && state.t >= (Kf.landT ?? Kf.hit[1] + 0.27)) { state.landed = true; shake(1); }
   }
   { const e = P1.mesh.material.emissive; if (e) e.setRGB(PRS.flash * 0.45, PRS.flash * 0.1, PRS.flash * 0.08); }
-  hud();
+  if (!SIM.run) hud();
   state.last = pose;
   applyPose(pose, lookAt);
   updatePlayerZones();
   state.prevFoot = state.kick ? [segA(P1, state.leg, state.kick), segT(P1, state.leg, state.kick)] : null;
   checkClash();
-
-
-  autoQuality(clock.elapsedTime);
-  frame(first ? 0 : dt); first = false;
-  POST.render();
-  requestAnimationFrame(loop);
 }
 // ---------- animation editor ----------
 // Handles edit the pose targets the IK solves for: pelvis, chest (spine twist/lean), ankles (+ foot rotation),
@@ -2994,6 +3108,7 @@ function centerOnHead(name) {
 const COUNT_WORDS = ['HANA', 'DUL', 'SET', 'NET', 'DASEOT', 'YEOSEOT', 'ILGOP', 'YEODEOL', 'AHOP', 'YEOL'];
 let COUNT = null;
 function critical(who, wp) {
+  if (SIM.cur) SIM.cur.crits = (SIM.cur.crits || 0) + 1;
   shake(who === 0 ? 1 : 0.5);
   banner('KRİTİK!', 0.8);
   say(NM(who) + ' kritik vuruşla yere düştü');
@@ -3024,6 +3139,7 @@ function updateCount(dt) {
       document.getElementById('mashFill').style.width = (C.fill * 100).toFixed(1) + '%';
       document.getElementById('mashT').textContent = Math.max(0, Math.ceil(7 - C.t));
       if (C.fill >= 1) recover();
+      if (SIM.bot) { if (C.botRec == null) C.botRec = Math.random() < 0.3 + 0.65 * (state.tot / 100); if (C.botRec && C.t >= C.aiAt) recover(); }
     } else if (C.aiRec && C.t >= C.aiAt) recover();
   }
   const n = Math.floor(C.t) + 1;
@@ -3043,7 +3159,7 @@ function updateCount(dt) {
   } else if (C.t >= 7) {             // not up in time: knock-out
     document.getElementById('mash').classList.remove('on');
     const loser = C.who; COUNT = null;
-    GAME.phase = 'over';
+    GAME.phase = 'over'; if (SIM.cur) SIM.cur.ko = loser;
     if (loser === 0) state.downHold = false; else O.downHold = false;   // gets up slowly for the bow
     banner('YEODEOL · AHOP · YEOL', 1);
     refPlay([{ d: 0.25, pose: 'koA', snap: 0.06 }, { d: 0.25, pose: 'koB', snap: 0.06 }, { d: 0.25, pose: 'koA', snap: 0.06 }, { d: 0.25, pose: 'koB', snap: 0.06 }]);
@@ -3059,6 +3175,7 @@ function penalty(who, why, passive) {
   if (who) state.score += amount; else state.scoreR += amount;
   RS.gj[who]++;
   GJQ.push(who); GJLOG[who].push(why);
+  if (SIM.cur) SIM.cur.pen.push({ who, why, r: GAME.round, last10: amount > 1 });
   say(`Gam-jeom (${RS.gj[who]}/5): ${nm} ${why} · ${other} +${amount}${amount > 1 ? ' (son 10 sn)' : ''}`);
   if (GAME.phase === 'fight') refStop('KAL-YEO', () => null);       // nothing else stopped the bout: stop it to declare
 }
@@ -3124,7 +3241,7 @@ function endRound(why, forced) {
   const a = state.score, b = state.scoreR;
   const [w, tie] = forced != null ? [forced, ''] : roundWinner();
   GAME.wins[w]++; GAME.total[0] += a; GAME.total[1] += b;
-  GAME.log.push({ a, b, w, why, tie });
+  GAME.log.push({ a, b, w, why, tie, rs: JSON.parse(JSON.stringify(RS)), tLeft: +GAME.time.toFixed(1) });
   const last = GAME.wins[w] >= 2;
   const reason = why === 'gap' ? '15 puan fark' : why === 'gj' ? '5. gam-jeom' : tie ? 'eşitlik · ' + tie : '';
   banner(why === 'gap' ? '15 PUAN FARK' : why === 'gj' ? '5 GAM-JEOM' : 'KEUMAN', 0.8);
@@ -3309,6 +3426,7 @@ function checkHitDry(kickName) {
   const T = B['toe' + s].localToWorld(V(0, 0, 0.09));
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
+window.__sim = SIMAPI;
 window.__dbg = { sampleKick, PAIRS, CER, critical, COUNTX: () => COUNT, GJQ, RS, SET, endRound, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
