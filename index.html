@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tekvando</title>
+<title>Taekwondo Champion</title>
 <meta name="claude:search" content="A 2.5D taekwondo sparring prototype in the browser. A blue-protector fighter faces a red-protector opponent on a dark blue WT octagon with a white boundary and TAEKWONDO lettering, lilac surround, distant crowd stands, a small electronic scoreboard and a referee in shirt and tie. Gamepad-style controls (front leg, rear leg, spin buttons plus direction), roundhouse, axe, side, back, spinning and tornado kicks, stamina, blocking, dash and a keyframe animation editor.">
 <style>
 :root{--ink:#eef1f5;--dim:#9aa4b2;--blue:#1f4fd8;--red:#e0262f;--panel:rgba(14,18,26,.78)}
@@ -41,7 +41,7 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 #menu{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(8,10,16,.55),rgba(8,10,16,.88));z-index:6}
 #menu.open{display:grid}
 #menu .box{width:min(340px,calc(100% - 32px));display:grid;gap:8px}
-#menu h1{font:700 52px/1 "Barlow Condensed",sans-serif;letter-spacing:6px;margin:0;text-align:center}
+#menu h1{font:700 52px/1 "Barlow Condensed",sans-serif;letter-spacing:6px;margin:0;text-align:center}#menu h1 span{display:block;font-size:26px;letter-spacing:14px;color:#ffd23f;margin-top:4px;padding-left:14px}
 #menu .sub{margin:0 0 10px;text-align:center;color:var(--dim);font-size:14px}
 #menu button{min-height:54px;padding:8px 16px;display:grid}#menu button[hidden]{display:none}#menu button b{font-size:18px}
 #menu button:focus{outline:2px solid #6aa0ff;outline-offset:2px}
@@ -140,7 +140,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 <div class="dizzy" id="dzB"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div><div class="dizzy" id="dzR"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div>
 <button id="dev" title="Geliştirici araçları" aria-label="Geliştirici araçları">⚙</button>
 <div id="menu" class="open" role="dialog" aria-label="Ana menü"><div class="box">
-  <h1>TEKVANDO</h1><p class="sub" id="menuSub">2.5D tekvando dövüşü</p>
+  <h1>TAEKWONDO<span>CHAMPION</span></h1><p class="sub" id="menuSub">2.5D tekvando dövüşü</p>
   <button id="resume" hidden><b>Devam et</b><i>Esc</i></button>
   <div class="who"><span>Sporcu: <b id="meTxt">—</b></span><button id="profBtn">Değiştir</button></div>
   <button data-mode="tour"><b>Turnuva</b><i>8 sporcu · çeyrek final, yarı final, final</i></button>
@@ -150,7 +150,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <button data-mode="editor"><b>Animasyon editörü</b><i>tekmeleri keyframe ile düzenle</i></button>
   <button id="setBtn"><b>Ayarlar</b><i>dil · raunt süresi · grafik · efektler</i></button>
   <details><summary>Kontroller</summary><div id="helpTxt"></div></details>
-  <details class="credits"><summary>Hakkında</summary><p>Tekvando · v0.9 · Çağrı Çıbuk<br>
+  <details class="credits"><summary>Hakkında</summary><p>Taekwondo Champion · v0.9 · Çağrı Çıbuk<br>
     Three.js (MIT) · flag-icons (MIT) · Barlow / Barlow Condensed yazı tipleri (SIL OFL 1.1)<br>
     Sporcu ve hakem modelleri Meshy ile üretildi.</p></details>
 </div></div>
@@ -473,7 +473,7 @@ const textTex = (w, h, paint) => { const cv = document.createElement('canvas'); 
     g.fillStyle = '#0a0f2e'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#e8ecff'; g.font = '700 40px "Barlow Condensed", Impact, sans-serif'; g.textBaseline = 'middle';
     if ('letterSpacing' in g) g.letterSpacing = '6px';
-    for (let x = 30; x < w; x += 512) { g.fillStyle = '#3d63ff'; g.fillRect(x - 22, 18, 10, 28); g.fillStyle = '#e8ecff'; g.fillText('TAEKWONDO · GRAND PRIX', x, h / 2 + 2); }
+    for (let x = 30; x < w; x += 512) { g.fillStyle = '#3d63ff'; g.fillRect(x - 22, 18, 10, 28); g.fillStyle = '#e8ecff'; g.fillText('TAEKWONDO CHAMPION', x, h / 2 + 2); }
   });
   edgeTex.wrapS = THREE.RepeatWrapping;
   for (const [x, z, ry, len] of [[COURT_X, 5.53, 0, 11.1], [COURT_X, -5.53, Math.PI, 11.1], [COURT_X - 5.53, 0, -Math.PI / 2, 11.1], [COURT_X + 5.53, 0, Math.PI / 2, 11.1]]) {
@@ -526,7 +526,7 @@ const textTex = (w, h, paint) => { const cv = document.createElement('canvas'); 
     const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1630c8'); gr.addColorStop(0.5, '#3a56ff'); gr.addColorStop(1, '#6a2bd8');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,.95)'; g.font = '700 64px "Barlow Condensed", Impact, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; if ('letterSpacing' in g) g.letterSpacing = '8px';
-    for (const x of [w / 4, w * 3 / 4]) g.fillText('TAEKWONDO GRAND PRIX', x, h / 2 + 3);
+    for (const x of [w / 4, w * 3 / 4]) g.fillText('TAEKWONDO CHAMPION', x, h / 2 + 3);
     g.fillStyle = 'rgba(255,255,255,.5)'; for (const x of [0, w / 2]) g.fillRect(x, 24, 4, h - 48);
   });
   adTex.wrapS = THREE.RepeatWrapping;

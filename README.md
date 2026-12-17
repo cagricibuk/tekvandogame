@@ -1,6 +1,8 @@
-# Tekvando Oyunu
+# Taekwondo Champion
 
-Tarayıcıda çalışan 2.5D tekvando dövüş oyunu (Three.js). WT 2026 kurallarına göre 3 raunttan 2'yi alan kazanır.
+A 2.5D taekwondo fighter in the browser (Three.js), played under the World Taekwondo 2026 rules: best of three rounds. English by default, Turkish in Settings.
+
+Tarayıcıda çalışan 2.5D tekvando dövüş oyunu (Three.js). WT 2026 kurallarına göre 3 raunttan 2'yi alan kazanır. Varsayılan dil İngilizce; Türkçe Ayarlar'dan seçilir.
 
 **Oyna:** https://cagricibuk.github.io/tekvandogame/
 
