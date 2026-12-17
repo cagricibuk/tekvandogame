@@ -148,7 +148,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <div class="row3"><button data-mode="match" data-lv="easy"><b>Kolay</b></button><button data-mode="match" data-lv="medium"><b>Orta</b></button><button data-mode="match" data-lv="hard"><b>Zor</b></button></div>
   <button data-mode="dummy"><b>Antrenman</b><i>rakip hareketsiz · süre yok</i></button>
   <button data-mode="editor"><b>Animasyon editörü</b><i>tekmeleri keyframe ile düzenle</i></button>
-  <button id="setBtn"><b>Ayarlar</b><i>raunt süresi · grafik · efektler</i></button>
+  <button id="setBtn"><b>Ayarlar</b><i>dil · raunt süresi · grafik · efektler</i></button>
   <details><summary>Kontroller</summary><div id="helpTxt"></div></details>
   <details class="credits"><summary>Hakkında</summary><p>Tekvando · v0.9 · Çağrı Çıbuk<br>
     Three.js (MIT) · flag-icons (MIT) · Barlow / Barlow Condensed yazı tipleri (SIL OFL 1.1)<br>
@@ -163,6 +163,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 </form></div>
 <div id="sets" class="ovl" role="dialog" aria-label="Ayarlar"><div class="card">
   <h2>AYARLAR</h2>
+  <label>Dil / Language<select id="sLang"><option value="en">English</option><option value="tr">Türkçe</option></select></label>
   <label>Raunt süresi<select id="sRound"><option value="60">1 dakika (hızlı)</option><option value="90">1,5 dakika</option><option value="120">2 dakika (WT resmi)</option></select></label>
   <label>Grafik kalitesi<select id="sQual"><option value="auto">Otomatik (FPS'e göre)</option><option value="high">Yüksek</option><option value="mid">Orta</option><option value="low">Düşük</option></select></label>
   <label class="chk"><input type="checkbox" id="sPost"> Işık efektleri (LED parlaması, renk tonu)</label>
@@ -265,8 +266,133 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 // ---------- settings (kept in localStorage) ----------
-const SET = Object.assign({ roundSec: 60, shake: true, quality: 'auto', power: true, post: true }, (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
+const SET = Object.assign({ roundSec: 60, shake: true, quality: 'auto', power: true, post: true, lang: 'en' }, (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('tkd-settings-v1', JSON.stringify(SET)); } catch {} };
+// ---------- language: English by default, Turkish on request ----------
+// The game text is written in Turkish; in English every text the page shows (menus, banners, messages,
+// tooltips) is translated as it appears, phrase by phrase. A few sentences whose word order differs are
+// built with L(tr, en).
+const LANG = SET.lang === 'tr' ? 'tr' : 'en';
+document.documentElement.lang = LANG;
+const L = (tr, en) => (LANG === 'en' ? en : tr);
+const I18N = (() => {
+  const P = [
+    // menu and overlays
+    ['2.5D tekvando dövüşü', '2.5D taekwondo fighter'], ['Devam et', 'Resume'], ['Sporcu:', 'Fighter:'], ['Değiştir', 'Change'],
+    ['Turnuva', 'Tournament'], ['8 sporcu · çeyrek final, yarı final, final', '8 fighters · quarterfinal, semifinal, final'],
+    ['Hızlı maç · 3 raunttan 2 ·', 'Quick match · best of 3 rounds ·'], ['Kolay', 'Easy'], ['Orta', 'Medium'], ['Zor', 'Hard'],
+    ['KOLAY', 'EASY'], ['ORTA', 'MEDIUM'], ['ZOR', 'HARD'], ['HIZLI MAÇ', 'QUICK MATCH'], ['Hızlı maç', 'Quick match'],
+    ['Antrenman', 'Training'], ['rakip hareketsiz · süre yok', 'opponent stands still · no clock'], ['Antrenman · rakip hareketsiz', 'Training · opponent stands still'],
+    ['Animasyon editörü', 'Animation editor'], ['tekmeleri keyframe ile düzenle', 'edit the kicks with keyframes'],
+    ['Ayarlar', 'Settings'], ['dil · raunt süresi · grafik · efektler', 'language · round length · graphics · effects'], ['raunt süresi · grafik · efektler', 'round length · graphics · effects'], ['Kontroller', 'Controls'], ['Hakkında', 'About'],
+    ['Barlow / Barlow Condensed yazı tipleri', 'Barlow / Barlow Condensed fonts'], ['Sporcu ve hakem modelleri Meshy ile üretildi.', 'Fighter and referee models created with Meshy.'],
+    ['Duraklatıldı', 'Paused'], ['SPORCU', 'FIGHTER'], ['İsim', 'Name'], ['Ülke', 'Country'], ['Kaydet', 'Save'], ['Soyadın veya lakabın', 'Your surname or nickname'],
+    ['henüz yok', 'not set'], ['AYARLAR', 'SETTINGS'], ['Raunt süresi', 'Round length'], ['1 dakika (hızlı)', '1 minute (quick)'], ['1,5 dakika', '1.5 minutes'],
+    ['2 dakika (WT resmi)', '2 minutes (official WT)'], ['1 dk', '1 min'], ['1,5 dk', '1.5 min'], ['2 dk', '2 min'],
+    ['Grafik kalitesi', 'Graphics quality'], ["Otomatik (FPS'e göre)", 'Automatic (by frame rate)'], ['Yüksek', 'High'], ['Düşük', 'Low'],
+    ['Işık efektleri (LED parlaması, renk tonu)', 'Light effects (LED glow, colour grading)'], ['Kamera sarsıntısı', 'Camera shake'],
+    ['Vuruş gücü yazısı (hafif / sert / çok sert)', 'Hit strength label (good / hard / very hard)'],
+    ['Ses henüz yok; eklendiğinde ses seviyesi buraya gelecek.', 'No sound yet; the volume setting will go here.'], ['Tamam', 'OK'],
+    ['Dil / Language', 'Language / Dil'],
+    ['TURNUVA BİTTİ', 'TOURNAMENT OVER'], ['TURNUVA', 'TOURNAMENT'], ['Menü', 'Menu'], ['Maça çık', 'Fight'], ['Sıradaki maç senin.', 'Your bout is next.'],
+    ['ÇEYREK FİNAL', 'QUARTERFINAL'], ['YARI FİNAL', 'SEMIFINAL'], ['FİNAL', 'FINAL'], ['ŞAMPİYON', 'CHAMPION'], ['ŞAMPİYONSUN!', 'YOU ARE THE CHAMPION!'],
+    ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
+    ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
+    ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
+    ['Kalk!', 'Get up!'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
+    ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
+    // match flow
+    ['15 PUAN FARK', '15-POINT GAP'], ['5 GAM-JEOM', '5 GAM-JEOMS'], ['15 puan fark', '15-point gap'], ['5. gam-jeom', '5th gam-jeom'],
+    ['NAKAVT! KAZANDIN', 'KNOCKOUT! YOU WIN'], ['KAZANDIN!', 'YOU WIN!'], ['NAKAVT', 'KNOCKOUT'], ['KAZANDI', 'WINS'],
+    ['eşitlik', 'tie'], ['dönerek tekme puanı', 'turning-kick points'], ['kafa puanı', 'head points'], ['gövde puanı', 'body points'], ['yumruk puanı', 'punch points'],
+    ['daha az gam-jeom', 'fewer gam-jeoms'], ['üstünlük kararı', 'superiority decision'], ['son 10 sn', 'last 10 s'],
+    ['(maçta gam-jeom)', '(gam-jeom in a match)'], ['alanı terk etti', 'stepped out'], ['düştü (tekme tutmadı)', 'fell (the kick missed)'],
+    ['kritik vuruşla yere düştü', 'was dropped by a critical hit'], ['yere düştü!', 'is down!'], ['kalktı, gardını gösteriyor', 'is up and shows the guard'],
+    ['Yerdeki rakibe puan yok', 'No points on a fallen opponent'], ['Blokladın', 'You blocked'], ['blokladı', 'blocked'], ['yumruk sıyırdı', 'punch glanced off'],
+    ['temas zayıf, puan yok', 'weak contact, no point'], ['temas', 'contact'], ['sersemledi!', 'is stunned!'], ['Dönerek tekme geçti', 'The turning kick went through'],
+    ['Bacaklar çarpıştı!', 'Legs clashed!'], ['Güç topluyor…', 'Loading power…'], ['Stamina bitti — dur ve nefeslen', 'Out of stamina — stop and breathe'],
+    ['Yorgun · yavaş tekme', 'Tired · slow kick'], ['Stamina yok', 'No stamina'], ['Dash için stamina yok', 'No stamina to dash'],
+    ['Stance: sol önde', 'Stance: left lead'], ['Stance: sağ önde', 'Stance: right lead'], ['Dash · ileri', 'Dash · forward'], ['Dash · geri', 'Dash · back'],
+    ['KRİTİK!', 'CRITICAL!'], ['KRİTİK', 'CRITICAL'], ['SERSEM', 'STUNNED'], ['ÇOK SERT', 'VERY HARD'], ['SERT', 'HARD'], ['İYİ', 'GOOD'],
+    ['karşı vuruş', 'counter'], ['üstüne giderek', 'stepping in'], ['kaçarak', 'stepping back'], ['Blok', 'Block'], ['Güçlü', 'Loaded'], ['Geçerli tekme bulunamadı', 'No valid kick found'],
+    // techniques and body zones
+    ['Dollyo chagi', 'Dollyo chagi'], ['Ön ayak dollyo', 'Front-leg dollyo'], ['Dwi chagi', 'Dwi chagi'], ['Pantetolyo', 'Pantetolyo'],
+    ['Düşerek pantetolyo', 'Falling pantetolyo'], ['Düşerek dwi chagi', 'Falling dwi chagi'], ['Havada dwi chagi', 'Jumping dwi chagi'],
+    ['İtme tekmesi', 'Push kick'], ['Ön el yumruk', 'Lead-hand punch'], ['Arka el yumruk', 'Rear-hand punch'], ['Makas', 'Makas'],
+    ['sekerek 360°', 'hopping 360°'], ['dönerek gövde', 'turning body'], ['dönerek kafa', 'turning head'], ['dönerek', 'turning'],
+    ['ileri dash + J', 'forward dash + J'], ['ileri dash + X', 'forward dash + X'], ['sonra', 'then'], ['yere düşme', 'falling down'], ['özel tekme', 'custom kick'], ['Özel tekme', 'Custom kick'],
+    ['Gövde', 'Body'], ['gövde', 'body'], ['kafa', 'head'], ['yumruk', 'punch'], ['puan', 'pts'], ['blok', 'block'],
+    // controls help (keyboard and gamepad)
+    ['adım · iki kez bas:', 'step · double-tap:'], ['adım · iki kez it:', 'step · double-tap:'], ['Sol çubuk / D-pad', 'Left stick / D-pad'],
+    ['blok (basılı) · bırak: gövde ·', 'block (hold) · release: body ·'], ['arka ayak ·', 'rear leg ·'], ['ön ayak ·', 'front leg ·'], ['arka ayak', 'rear leg'], ['ön ayak', 'front leg'],
+    ['dönüş', 'spin'], ['Arka ayak:', 'Rear leg:'], ['Ön ayak:', 'Front leg:'], ['İki ayak:', 'Both legs:'], ['kafa dollyo ·', 'head dollyo ·'], ['kafa dollyo', 'head dollyo'],
+    ['makas (', 'makas ('], ['kafa) ·', 'head) ·'], ['ardından', 'then'], [': havada dwi', ': jumping dwi'], ['havada dwi', 'jumping dwi'],
+    ['Yumruk (gövde, 1 puan):', 'Punch (body, 1 pt):'], ['ön el ·', 'lead hand ·'], ['arka el · İleri dash +', 'rear hand · Forward dash +'], [': itme tekmesi', ': push kick'],
+    ['Dönüş:', 'Spin:'], ['Tekmede', 'During a kick'], ['üstüne giderek,', 'stepping in,'], ['kaçarak · zincir: tekme sürerken bas', 'stepping back · chain: press during a kick'],
+    ['Düşerek:', 'Falling:'], ['pantetolyo (tutmazsa gam-jeom)', 'pantetolyo (gam-jeom if it misses)'],
+    ['Alanı terk etmek / düşmek: gam-jeom (son 10 sn: rakibe 2 puan)', 'Stepping out / falling: gam-jeom (last 10 s: 2 points to the opponent)'],
+    ['Kritik (aynı stance): rakibin arka ayak tekmesine dwi / pantetolyo, yop chagisine naeryo → hakem sayar', 'Critical (same stance): dwi / pantetolyo into a rear-leg kick, naeryo onto a yop chagi → the referee counts'],
+    ['Tuşu', 'Hold the key'], ['basılı tut, bırak', 'hold, release'], [': güçlü vuruş (sersemletebilir)', ': loaded hit (can stun)'],
+    ['Puan için temiz temas gerekir · dönerek tekmeler zor', 'Points need clean contact · turning kicks are hard'], ['blok (basılı) · bırak: gövde', 'block (hold) · release: body'],
+    // training bar and editor
+    ['Teknik', 'Technique'], ['Uygula', 'Go'], ['Esneklik', 'Flexibility'], ['Kaçarak', 'Back'], ['← basılı', '← held'], ['Yerinde', 'In place'], ['tuşsuz', 'no key'],
+    ['Üstüne', 'In'], ['→ basılı', '→ held'], ['Yavaş', 'Slow'], ['Döngü', 'Loop'], ['tekrarla', 'repeat'], ['İskelet', 'Skeleton'], ['göster', 'show'],
+    ['Kamera', 'Camera'], ['serbest', 'free'], ['Editör', 'Editor'], ['animasyon', 'animation'], ['Hareket', 'Movement'],
+    ["Oyuncu skill'i: ↑+K kafa tekmesinin ulaşabildiği en yüksek nokta", 'Player skill: the highest point the ↑+K head kick can reach'],
+    ['Tekme editörü', 'Kick editor'], ['Tekme', 'Kick'], ['Yeni tekme', 'New kick'], ['Varsayılana dön', 'Reset to default'], ['Tekmeyi sil', 'Delete kick'],
+    ['Eklem tutamaçları', 'Joint handles'], ['Taşı (W)', 'Move (W)'], ['Döndür (E)', 'Rotate (E)'], ['Tekme ayarları', 'Kick settings'], ['Vuran bacak', 'Kicking leg'],
+    ['Sağ (arka)', 'Right (rear)'], ['Sol (ön)', 'Left (front)'], ['Puan', 'Points'], ['Vuruş başı (s)', 'Hit start (s)'], ['Vuruş sonu (s)', 'Hit end (s)'],
+    ['İleri kayma (m)', 'Forward travel (m)'], ['Dönerek tekme (puan ×2)', 'Turning kick (points ×2)'], ['Stamina maliyeti', 'Stamina cost'], ['Geri al', 'Undo'], ['İleri al', 'Redo'],
+    ['JSON kopyala', 'Copy JSON'], ['JSON yükle', 'Load JSON'], ['Kopyalandı ✓', 'Copied ✓'], ['Okunamadı:', 'Could not read:'], ['Yükle', 'Load'], ['Kapat', 'Close'],
+    ['Bir küreye tıkla, gizmoyla sürükle. Oynatma kafası bir key üstünde değilse orada otomatik key oluşur. Sarı çizgi vuran ayağın yolu. Değişiklikler bu tarayıcıda saklanır ve oyunda hemen kullanılır.',
+      'Click a sphere and drag it with the gizmo. If the playhead is not on a key, a key is created there. The yellow line is the kicking foot’s path. Changes are kept in this browser and used in the game at once.'],
+    ['Oyuna dön', 'Back to game'], ['▶ Oynat', '▶ Play'], ['❚❚ Durdur', '❚❚ Pause'], ['JSON yapıştır (tek tekme ya da hepsi)', 'Paste JSON (one kick or all)'],
+    ['Tüm tekmeler (JSON) — seçip kopyala', 'All kicks (JSON) — select and copy'], ['vuruş penceresi', 'hit window'], ['key üstünde', 'on a key'],
+    ['ara kare (değişiklik key ekler)', 'in-between (an edit adds a key)'], ['Düzenlemek için sahnede bir küreye veya yukarıdaki bir eklem adına tıkla.', 'Click a sphere in the scene or a joint name above to edit it.'],
+    ['Kalça', 'Hips'], ['Sol ayak', 'Left foot'], ['Sağ ayak', 'Right foot'], ['Sol diz yönü', 'Left knee direction'], ['Sağ diz yönü', 'Right knee direction'],
+    ['Sol el', 'Left hand'], ['Sağ el', 'Right hand'], ['Sol dirsek yönü', 'Left elbow direction'], ['Sağ dirsek yönü', 'Right elbow direction'],
+    ['Konum (m)', 'Position (m)'], ['Ayak bileği konumu (m)', 'Ankle position (m)'], ['Ayak dönüşü: yaw · pitch · roll (°)', 'Foot rotation: yaw · pitch · roll (°)'],
+    ['Dönüş: yaw · pitch · roll (°)', 'Rotation: yaw · pitch · roll (°)'], ['Omurga: yaw · pitch · roll (°)', 'Spine: yaw · pitch · roll (°)'],
+    ['Göğse göre el konumu (m)', 'Hand position from the chest (m)'], ['Dirsek yönü (göğüs ekseni)', 'Elbow direction (chest axes)'], ['Diz yönü (vektör)', 'Knee direction (vector)'],
+    ['Parmak bükümü (°)', 'Finger curl (°)'], ['editörde yapıldı', 'made in the editor'],
+    // countries
+    ['Türkiye', 'Türkiye'], ['Güney Kore', 'South Korea'], ['Çin Taipei', 'Chinese Taipei'], ['Çin', 'China'], ['İran', 'Iran'], ['Büyük Britanya', 'Great Britain'],
+    ['Fransa', 'France'], ['İspanya', 'Spain'], ['İtalya', 'Italy'], ['Almanya', 'Germany'], ['ABD', 'USA'], ['Meksika', 'Mexico'], ['Brezilya', 'Brazil'],
+    ['Japonya', 'Japan'], ['Tayland', 'Thailand'], ['Özbekistan', 'Uzbekistan'], ['Azerbaycan', 'Azerbaijan'], ['Kazakistan', 'Kazakhstan'], ['Hırvatistan', 'Croatia'],
+    ['Sırbistan', 'Serbia'], ['Yunanistan', 'Greece'], ['Polonya', 'Poland'], ['Hollanda', 'Netherlands'], ['Belçika', 'Belgium'], ['Ürdün', 'Jordan'], ['Mısır', 'Egypt'],
+    ['Fas', 'Morocco'], ['Tunus', 'Tunisia'], ['Fildişi Sahili', 'Côte d’Ivoire'], ['Kanada', 'Canada'], ['Avustralya', 'Australia'], ['Arjantin', 'Argentina'],
+    ['Kolombiya', 'Colombia'], ['Dominik Cum.', 'Dominican Rep.'], ['Filipinler', 'Philippines'], ['Hindistan', 'India'], ['Suudi Arabistan', 'Saudi Arabia'], ['BAE', 'UAE'],
+  ];
+  const map = new Map(P);
+  const keys = [...map.keys()].sort((a, b) => b.length - a.length);
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('(?<!\\p{L})(?:' + keys.map(esc).join('|') + ')(?!\\p{L})', 'gu');
+  const tx = (s) => (s && /\p{L}/u.test(s) ? s.replace(re, (m) => map.get(m)) : s);
+  if (LANG !== 'en') return { tx: (s) => s };
+  const mine = new WeakMap();
+  const node = (n) => { const d = n.data; if (mine.get(n) === d) return; const e = tx(d); mine.set(n, e); if (e !== d) n.data = e; };
+  const ATTRS = ['title', 'aria-label', 'placeholder'];
+  const el = (e) => { for (const a of ATTRS) { const v = e.getAttribute && e.getAttribute(a); if (v) { const t = tx(v); if (t !== v) e.setAttribute(a, t); } } };
+  const walk = (root) => {
+    if (root.nodeType === 3) return node(root);
+    if (root.nodeType !== 1 || root.tagName === 'SCRIPT' || root.tagName === 'STYLE') return;
+    el(root);
+    const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA']);
+    const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+      { acceptNode: (n) => (n.nodeType === 1 && SKIP.has(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = it.nextNode(); n; n = it.nextNode()) { if (n.nodeType === 3) node(n); else el(n); }
+  };
+  walk(document.body);
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === 'characterData') { const p = m.target.parentNode; if (!p || !['SCRIPT', 'STYLE', 'TEXTAREA'].includes(p.tagName)) node(m.target); }
+      else if (m.type === 'attributes') el(m.target);
+      else m.addedNodes.forEach(walk);
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  return { tx };
+})();
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 const scene = new THREE.Scene();
@@ -3045,7 +3171,7 @@ function startRound() {
     state.st = capOf(state.tot); O.st = capOf(O.tot);
   }
   REF.x = COURT_X; REF.z = REF_HOME_Z;
-  banner(first && GAME.stage ? `${GAME.stage.toLocaleUpperCase('tr-TR')}<small>${PLAY.codes[0]} ${NM(0)}  vs  ${NM(1)} ${PLAY.codes[1]}</small>` : `${GAME.round}. RAUNT`, first ? 1.6 : 0.9);
+  banner(first && GAME.stage ? `${GAME.stage.toLocaleUpperCase('tr-TR')}<small>${PLAY.codes[0]} ${NM(0)}  vs  ${NM(1)} ${PLAY.codes[1]}</small>` : L(`${GAME.round}. RAUNT`, `ROUND ${GAME.round}`), first ? 1.6 : 0.9);
   const ceremony = first ? [
     { d: 1.0, pose: 'chunbi', fn: () => { banner('CHARYEOT', 0.8); CER.mode = 'attn'; } },
     { d: 1.2, pose: 'refBow', fn: () => { banner('KYEONGRYE', 0.9); CER.mode = 'bow'; } },
@@ -3257,7 +3383,7 @@ function endRound(why, forced) {
     { d: 0.45, pose: 'cut', snap: 0.06 },
     { d: 0.3, to: 'mid', pose: 'base' },
     { d: 1.4, pose: w === 0 ? 'pointChung' : 'pointHong', snap: 0.08,
-      fn: () => banner(`${GAME.round}. raundu ${NM(w)} aldı<small>${fmt(a)} – ${fmt(b)}${reason ? ' · ' + reason : ''} · raunt ${GAME.wins[0]}–${GAME.wins[1]}</small>`, 1.4) },
+      fn: () => banner(L(`${GAME.round}. raundu ${NM(w)} aldı`, `Round ${GAME.round} to ${NM(w)}`) + `<small>${fmt(a)} – ${fmt(b)}${reason ? ' · ' + reason : ''} · ${L('raunt', 'rounds')} ${GAME.wins[0]}–${GAME.wins[1]}</small>`, 1.4) },
     { d: 0.32, to: 'home', pose: 'base', fn: () => later(0.35, () => { if (last) endMatch(why); else { GAME.round++; startRound(); } }) },
   ]);
 }
@@ -3275,7 +3401,7 @@ function endMatchCeremony(why, forced) {
   const win = forced ?? (GAME.wins[0] === GAME.wins[1] ? (GAME.total[0] >= GAME.total[1] ? 0 : 1) : GAME.wins[0] > GAME.wins[1] ? 0 : 1);
   const head = win === 0 ? (why === 'ko' ? 'NAKAVT! KAZANDIN' : 'KAZANDIN!') : (why === 'ko' ? 'NAKAVT · ' + NM(1) + ' KAZANDI' : NM(1) + ' KAZANDI');
   const rounds = GAME.log.map(r => `${fmt(r.a)}–${fmt(r.b)}`).join(' · ');
-  const sub = why === 'ko' ? 'KO' : `raunt ${GAME.wins[0]}–${GAME.wins[1]}${rounds ? ' (' + rounds + ')' : ''}`;
+  const sub = why === 'ko' ? 'KO' : `${L('raunt', 'rounds')} ${GAME.wins[0]}–${GAME.wins[1]}${rounds ? ' (' + rounds + ')' : ''}`;
   GAME.result = sub;
   // WT 2026 winner declaration: both to the centre, attention, bow, then the referee raises the winner's side
   refPlay([
@@ -3301,14 +3427,15 @@ document.querySelectorAll('#menu [data-mode]').forEach(b => b.addEventListener('
     if (SET.quality !== 'auto') setQuality(QL[SET.quality]);
   };
   $('setBtn').addEventListener('click', () => {
-    $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power;
+    $('sLang').value = SET.lang; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power;
     $('sets').classList.add('open'); setTimeout(() => $('sRound').focus(), 0);
   });
   const close = () => {
     const q = $('sQual').value, wasAuto = SET.quality === 'auto';
     Object.assign(SET, { roundSec: +$('sRound').value, quality: q, shake: $('sShake').checked, power: $('sPower').checked, post: $('sPost').checked });
     if (q === 'auto' && !wasAuto) setQuality(0);
-    saveSet(); apply(); $('sets').classList.remove('open'); $('setBtn').focus();
+    const lang = $('sLang').value, relang = lang !== SET.lang; SET.lang = lang;
+    saveSet(); if (relang) { location.reload(); return; } apply(); $('sets').classList.remove('open'); $('setBtn').focus();
   };
   $('setClose').addEventListener('click', close);
   $('sets').addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
@@ -3434,7 +3561,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
