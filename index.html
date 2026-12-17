@@ -672,8 +672,10 @@ function cr(p0, p1, p2, p3, t) {
     const t2 = t * t, t3 = t2 * t;
     return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
   }
-  if (Array.isArray(p1)) return p1.map((_, i) => cr(p0[i], p1[i], p2[i], p3[i], t));
-  const r = {}; for (const k in p1) r[k] = cr(p0[k], p1[k], p2[k], p3[k], t); return r;
+  // a field missing from a neighbouring key (e.g. clinch hands only in the first key) holds the nearest value
+  const g = (o, k, d) => (o == null || o[k] == null ? d : o[k]);
+  if (Array.isArray(p1)) return p1.map((_, i) => { const b = g(p2, i, p1[i]); return cr(g(p0, i, p1[i]), p1[i], b, g(p3, i, b), t); });
+  const r = {}; for (const k in p1) { const b = g(p2, k, p1[k]); r[k] = cr(g(p0, k, p1[k]), p1[k], b, g(p3, k, b), t); } return r;
 }
 
 // Kicks: list of [time(s), overrides]; each key inherits from the previous one.
@@ -1154,7 +1156,8 @@ if (!KICKS.mireo) KICKS.mireo = makePushKick();
 function setHiddenKick(name, K) { Object.defineProperty(KICKS, name, { value: K, enumerable: false, writable: true, configurable: true }); }
 function makeKnockdown(p0) {
   const f = fallKeys(p0, 0, -0.3);
-  const K = { name: 'yere düşme', leg: 'R', pts: 0, turn: false, fall: true, knock: true, hit: [99, 99], adv: f.adv, keys: [{ t: 0, p: clone(p0) }, ...f.keys] };
+  const p = clone(p0); delete p.hLw; delete p.hRw;          // let go of the clinch when falling
+  const K = { name: 'yere düşme', leg: 'R', pts: 0, turn: false, fall: true, knock: true, hit: [99, 99], adv: f.adv, keys: [{ t: 0, p }, ...f.keys] };
   K.dur = K.keys.at(-1).t; K.landT = 0.27; K.holdT = 0.48; fixAngles(K); return K;
 }
 delete KICKS.spin_dollyo;
@@ -3306,7 +3309,7 @@ function checkHitDry(kickName) {
   const T = B['toe' + s].localToWorld(V(0, 0, 0.09));
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
-window.__dbg = { CER, critical, COUNTX: () => COUNT, GJQ, RS, SET, endRound, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { sampleKick, PAIRS, CER, critical, COUNTX: () => COUNT, GJQ, RS, SET, endRound, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
