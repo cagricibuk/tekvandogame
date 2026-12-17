@@ -37,6 +37,25 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 #menu .credits p{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
 #dev{position:fixed;right:10px;bottom:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:18px;opacity:.55;z-index:4;text-align:center}
 #dev:hover,body.dev #dev{opacity:1}
+/* touch controls: thumb pads on a phone or tablet, shown only during play */
+#touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:4;user-select:none;-webkit-user-select:none}
+body.touch.playing #touch{display:block}body.touch #dev,body.touch #info{display:none!important}
+#touch button{pointer-events:auto;position:absolute;touch-action:none;border-radius:50%;background:rgba(20,26,37,.42);border:1.5px solid rgba(255,255,255,.28);color:#fff;
+  display:grid;place-items:center;text-align:center;padding:0;min-height:0;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(2px)}
+#touch button.on{background:rgba(91,131,255,.55);border-color:#9db6ff}
+#touch b{font:700 20px "Barlow Condensed",sans-serif;line-height:1}#touch i{font:600 9px Barlow;font-style:normal;letter-spacing:1px;color:#d5dbe5;text-transform:uppercase}
+#touch .tpad{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:22px;width:170px;height:170px}
+#touch .tpad button{width:62px;height:62px;font-size:20px}
+#touch .lf{left:0;top:54px}#touch .rt{right:0;top:54px}#touch .up{left:54px;top:0;width:58px!important;height:50px!important}#touch .dn{left:54px;bottom:0;width:58px!important;height:50px!important}
+#touch .tact{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:20px;width:200px;height:190px}
+#touch .tact button{width:72px;height:72px;display:grid;align-content:center;gap:1px}
+#touch .fr{left:0;top:62px}#touch .re{right:0;top:62px}#touch .sp{left:64px;top:0}#touch .pu{left:64px;bottom:-6px;width:60px!important;height:60px!important}
+#touch .tsmall{position:absolute;right:max(230px,calc(env(safe-area-inset-right) + 230px));bottom:24px;width:70px;height:150px}
+#touch .tsmall button{width:62px;height:62px;border-radius:16px}#touch .bl{left:0;bottom:0}#touch .st{left:0;top:0}
+#touch .tpause{left:max(12px,env(safe-area-inset-left));top:46px;width:44px;height:44px;font-size:14px}
+#rotate{display:none;position:fixed;inset:0;z-index:20;background:#0b0e14;color:var(--ink);place-items:center;text-align:center}
+#rotate div{font-size:56px}#rotate p{font:600 16px Barlow;margin:8px 20px;color:var(--dim)}
+@media (orientation:portrait){body.touch #rotate{display:grid}}
 #bar,#info{display:none!important}body.dev #bar{display:flex!important}body.dev #info{display:block!important}
 #menu{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(8,10,16,.55),rgba(8,10,16,.88));z-index:6}
 #menu.open{display:grid}
@@ -57,6 +76,21 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 .ovl button{text-align:center}
 .ovl label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:44px}.ovl label.chk input{min-height:0;width:20px;height:20px;accent-color:#ffd23f}
 #tour .card{width:min(880px,calc(100% - 24px))}
+#career .card{width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+#career .top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+#career .belt{display:flex;gap:10px;align-items:center;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:1px}
+#career .belt i{width:46px;height:12px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+#career .xp{flex:1;min-width:180px;font-size:12px;color:var(--dim)}#career .xp u{display:block;height:8px;border-radius:4px;background:#0f141d;margin-top:4px;overflow:hidden}#career .xp u b{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#3ddc84)}
+#career .sp{font:700 18px "Barlow Condensed",sans-serif;color:#ffd23f}
+#career h3{font:600 12px Barlow;color:var(--dim);letter-spacing:1.5px;margin:6px 0 0}
+#career .ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+#career .ev button{display:grid;gap:2px;min-height:64px}#career .ev button[disabled]{opacity:.45;cursor:default}
+#career .tree{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#career .br{display:grid;gap:6px;align-content:start}#career .br h4{margin:0;font:700 16px "Barlow Condensed",sans-serif;letter-spacing:1px}#career .br p{margin:0;font-size:11px;color:var(--dim);min-height:28px}
+#career .node{min-height:40px;text-align:center;display:grid;place-items:center;font-size:13px}#career .node.own{background:#1f4fd8;border-color:#5b83ff}#career .node[disabled]{opacity:.4;cursor:default}
+#career .tech{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#career .tech button{min-height:54px;display:grid;gap:2px}#career .tech button.own{background:#1f4fd8;border-color:#5b83ff}#career .tech button[disabled]:not(.own){opacity:.45;cursor:default}
+#career .foot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:700px){#career .tree{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #bracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center}
 #bracket .col{display:grid;gap:10px}#bracket .col h3{font:600 12px Barlow;color:var(--dim);margin:0;text-align:center;letter-spacing:1px}
 #bracket .m{background:#0f141d;border:1px solid #2c3547;border-radius:8px;overflow:hidden;font-size:13px}
@@ -139,10 +173,24 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 <div id="last"></div>
 <div class="dizzy" id="dzB"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div><div class="dizzy" id="dzR"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div>
 <button id="dev" title="Geliştirici araçları" aria-label="Geliştirici araçları">⚙</button>
+<div id="touch" aria-hidden="true">
+  <div class="tpad">
+    <button data-k="ArrowUp" class="up">▲</button><button data-k="ArrowLeft" class="lf">◀</button>
+    <button data-k="ArrowRight" class="rt">▶</button><button data-k="ArrowDown" class="dn">▼</button>
+  </div>
+  <div class="tact">
+    <button data-k="u" class="pu"><b>U</b><i data-t="punch"></i></button><button data-k="l" class="sp"><b>L</b><i data-t="spin"></i></button>
+    <button data-k="j" class="fr"><b>J</b><i data-t="front"></i></button><button data-k="k" class="re"><b>K</b><i data-t="rear"></i></button>
+  </div>
+  <div class="tsmall"><button data-k=" " class="bl"><i data-t="block"></i></button><button data-k="Shift" class="st"><i data-t="stance"></i></button></div>
+  <button data-k="Escape" class="tpause" aria-label="Pause">❚❚</button>
+</div>
+<div id="rotate"><div>⟳</div><p data-t="rotate"></p></div>
 <div id="menu" class="open" role="dialog" aria-label="Ana menü"><div class="box">
   <h1>TAEKWONDO<span>CHAMPION</span></h1><p class="sub" id="menuSub">2.5D tekvando dövüşü</p>
   <button id="resume" hidden><b>Devam et</b><i>Esc</i></button>
   <div class="who"><span>Sporcu: <b id="meTxt">—</b></span><button id="profBtn">Değiştir</button></div>
+  <button id="careerBtn" class="k"><b>Kariyer</b><i>kuşak al · yetenek ağacı · dört kademe turnuva</i></button>
   <button data-mode="tour"><b>Turnuva</b><i>8 sporcu · çeyrek final, yarı final, final</i></button>
   <div class="lbl">Hızlı maç · 3 raunttan 2 · <span id="rdLen">1 dk</span></div>
   <div class="row3"><button data-mode="match" data-lv="easy"><b>Kolay</b></button><button data-mode="match" data-lv="medium"><b>Orta</b></button><button data-mode="match" data-lv="hard"><b>Zor</b></button></div>
@@ -166,12 +214,14 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <label>Dil / Language<select id="sLang"><option value="en">English</option><option value="tr">Türkçe</option></select></label>
   <label>Raunt süresi<select id="sRound"><option value="60">1 dakika (hızlı)</option><option value="90">1,5 dakika</option><option value="120">2 dakika (WT resmi)</option></select></label>
   <label>Grafik kalitesi<select id="sQual"><option value="auto">Otomatik (FPS'e göre)</option><option value="high">Yüksek</option><option value="mid">Orta</option><option value="low">Düşük</option></select></label>
+  <label>Dokunmatik kontroller<select id="sTouch"><option value="auto">Otomatik (dokunmatik ekranda)</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
   <label class="chk"><input type="checkbox" id="sPost"> Işık efektleri (LED parlaması, renk tonu)</label>
   <label class="chk"><input type="checkbox" id="sShake"> Kamera sarsıntısı</label>
   <label class="chk"><input type="checkbox" id="sPower"> Vuruş gücü yazısı (hafif / sert / çok sert)</label>
   <p style="margin:0;color:var(--dim);font-size:12px">Ses henüz yok; eklendiğinde ses seviyesi buraya gelecek.</p>
   <div style="display:flex;justify-content:flex-end"><button id="setClose" class="k"><b>Tamam</b></button></div>
 </div></div>
+<div id="career" class="ovl" role="dialog" aria-label="Career"><div class="card" id="carCard"></div></div>
 <div id="tour" class="ovl" role="dialog" aria-label="Turnuva tablosu"><div class="card">
   <h2 id="tourT">TURNUVA</h2><div id="tourSub" style="color:var(--dim);font-size:14px"></div>
   <div id="bracket"></div>
@@ -266,7 +316,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 // ---------- settings (kept in localStorage) ----------
-const SET = Object.assign({ roundSec: 60, shake: true, quality: 'auto', power: true, post: true, lang: 'en' }, (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
+const SET = Object.assign({ roundSec: 60, shake: true, quality: 'auto', power: true, post: true, lang: 'en', touch: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('tkd-settings-v1', JSON.stringify(SET)); } catch {} };
 // ---------- language: English by default, Turkish on request ----------
 // The game text is written in Turkish; in English every text the page shows (menus, banners, messages,
@@ -274,12 +324,12 @@ const saveSet = () => { try { localStorage.setItem('tkd-settings-v1', JSON.strin
 // built with L(tr, en).
 const LANG = SET.lang === 'tr' ? 'tr' : 'en';
 document.documentElement.lang = LANG;
-const L = (tr, en) => (LANG === 'en' ? en : tr);
+const L = (tr, en) => (LANG === 'en' ? en : tr), LT = L;
 const I18N = (() => {
   const P = [
     // menu and overlays
     ['2.5D tekvando dövüşü', '2.5D taekwondo fighter'], ['Devam et', 'Resume'], ['Sporcu:', 'Fighter:'], ['Değiştir', 'Change'],
-    ['Turnuva', 'Tournament'], ['8 sporcu · çeyrek final, yarı final, final', '8 fighters · quarterfinal, semifinal, final'],
+    ['Turnuva', 'Tournament'], ['Kariyer', 'Career'], ['HEDEF', 'TARGET'], ['kuşak al · yetenek ağacı · dört kademe turnuva', 'earn belts · skill tree · four tiers of events'], ['8 sporcu · çeyrek final, yarı final, final', '8 fighters · quarterfinal, semifinal, final'],
     ['Hızlı maç · 3 raunttan 2 ·', 'Quick match · best of 3 rounds ·'], ['Kolay', 'Easy'], ['Orta', 'Medium'], ['Zor', 'Hard'],
     ['KOLAY', 'EASY'], ['ORTA', 'MEDIUM'], ['ZOR', 'HARD'], ['HIZLI MAÇ', 'QUICK MATCH'], ['Hızlı maç', 'Quick match'],
     ['Antrenman', 'Training'], ['rakip hareketsiz · süre yok', 'opponent stands still · no clock'], ['Antrenman · rakip hareketsiz', 'Training · opponent stands still'],
@@ -289,13 +339,13 @@ const I18N = (() => {
     ['Duraklatıldı', 'Paused'], ['SPORCU', 'FIGHTER'], ['İsim', 'Name'], ['Ülke', 'Country'], ['Kaydet', 'Save'], ['Soyadın veya lakabın', 'Your surname or nickname'],
     ['henüz yok', 'not set'], ['AYARLAR', 'SETTINGS'], ['Raunt süresi', 'Round length'], ['1 dakika (hızlı)', '1 minute (quick)'], ['1,5 dakika', '1.5 minutes'],
     ['2 dakika (WT resmi)', '2 minutes (official WT)'], ['1 dk', '1 min'], ['1,5 dk', '1.5 min'], ['2 dk', '2 min'],
-    ['Grafik kalitesi', 'Graphics quality'], ["Otomatik (FPS'e göre)", 'Automatic (by frame rate)'], ['Yüksek', 'High'], ['Düşük', 'Low'],
+    ['Grafik kalitesi', 'Graphics quality'], ['Dokunmatik kontroller', 'Touch controls'], ['Otomatik (dokunmatik ekranda)', 'Automatic (on touch screens)'], ['Açık', 'On'], ['Kapalı', 'Off'], ["Otomatik (FPS'e göre)", 'Automatic (by frame rate)'], ['Yüksek', 'High'], ['Düşük', 'Low'],
     ['Işık efektleri (LED parlaması, renk tonu)', 'Light effects (LED glow, colour grading)'], ['Kamera sarsıntısı', 'Camera shake'],
     ['Vuruş gücü yazısı (hafif / sert / çok sert)', 'Hit strength label (good / hard / very hard)'],
     ['Ses henüz yok; eklendiğinde ses seviyesi buraya gelecek.', 'No sound yet; the volume setting will go here.'], ['Tamam', 'OK'],
     ['Dil / Language', 'Language / Dil'],
     ['TURNUVA BİTTİ', 'TOURNAMENT OVER'], ['TURNUVA', 'TOURNAMENT'], ['Menü', 'Menu'], ['Maça çık', 'Fight'], ['Sıradaki maç senin.', 'Your bout is next.'],
-    ['ÇEYREK FİNAL', 'QUARTERFINAL'], ['YARI FİNAL', 'SEMIFINAL'], ['FİNAL', 'FINAL'], ['ŞAMPİYON', 'CHAMPION'], ['ŞAMPİYONSUN!', 'YOU ARE THE CHAMPION!'],
+    ['ÇEYREK FİNAL', 'QUARTERFINAL'], ['ÇEYREK FINAL', 'QUARTERFINAL'], ['YARI FINAL', 'SEMIFINAL'], ['YARI FİNAL', 'SEMIFINAL'], ['FİNAL', 'FINAL'], ['ŞAMPİYON', 'CHAMPION'], ['ŞAMPİYONSUN!', 'YOU ARE THE CHAMPION!'],
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
@@ -2097,12 +2147,13 @@ const TOO_CLOSE = 0.32;     // foot would pass this far beyond the opponent's ce
 function tooClose(name, w, d, travel) { const K = KICKS[name]; return !K.reach && !K.closes && d < kickReach(name, w) + travel - TOO_CLOSE; }
 function startKick(name, w = 0, mv = curMove(), charge = 0) {
   if (!B.hips || !KICKS[name]) return;
+  if (PK.locked(name) && GAME.mode === 'match') { tiredMsg(L('Bu teknik kilitli · yetenek ağacından aç', 'Locked technique · unlock it in the skill tree')); return; }
   if (state.kick) { state.queued = { name, w, mv, charge }; return true; }         // input buffer → chained on recovery
-  const cost = kickCost(name, PAIRS[name] ? w : 0, mv) + (state.chaining ? STAM.chain : 0) + 8 * charge;
+  const cost = (kickCost(name, PAIRS[name] ? w : 0, mv) + (state.chaining ? STAM.chain : 0) + 8 * charge) * PK.cost;
   if (state.st < 4) { tiredMsg('Stamina bitti — dur ve nefeslen'); return; }
   // not enough stamina: the kick still comes out, but slower and lower
   const tired = state.st < cost;
-  state.kspeed = tired ? 1.0 : KICK_SPEED;
+  state.kspeed = (tired ? 1.0 : KICK_SPEED) * PK.speed;
   if (tired) { w *= 0.6; tiredMsg('Yorgun · yavaş tekme'); }
   // too close: the foot would end up behind the opponent — the kick starts, gets smothered as the bodies close (half stamina)
   const jam = !(state.stance < 0 && KICKS[name].turn) && tooClose(name, PAIRS[name] ? w : 0, opp.position.x - fighter.position.x, mv ? TRAVEL[mv] : 0);
@@ -2350,7 +2401,7 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   }
   // a push kick leaves its thrower on one leg: a spinning kick into it drops them
   const vsPush = tgt.kick === 'mireo' && tt <= tk2.dur * 0.85 && !!KICKS[kickName].turn;
-  let q = impact(kickName, w, c.center, speed, charge, tired, !!tgt.kick);
+  let q = impact(kickName, w, c.center, speed, charge, tired, !!tgt.kick) * (side ? PK.absorb : PK.power);
   if (crit) q *= 1.3;
   if (vsPush) q *= 1.25;
   const need = head ? (tk ? THR.turnHead : THR.head) : (tk ? THR.turnBody : THR.body);
@@ -2647,8 +2698,8 @@ function tick(dt) {
   const busy = state.kick || state.dash;
   const blk = act && keys[' '];
   if (!busy && move && !state.loop) { state.st = Math.max(0, state.st - STAM.walk * dt); state.tot = Math.max(0, state.tot - STAM.walk * dt * TOT.wear); }
-  if (!busy && blk && state.st > 0) { state.st = Math.max(0, state.st - STAM.block * dt); state.stDelay = Math.max(state.stDelay, 0.2); }
-  if (!busy && state.stDelay <= 0 && !blk) state.st = Math.min(capOf(state.tot), state.st + (move ? STAM.regenWalk : STAM.regenIdle) * dt);
+  if (!busy && blk && state.st > 0) { state.st = Math.max(0, state.st - STAM.block * PK.block * dt); state.stDelay = Math.max(state.stDelay, 0.2); }
+  if (!busy && state.stDelay <= 0 && !blk) state.st = Math.min(capOf(state.tot), state.st + (move ? STAM.regenWalk : STAM.regenIdle) * PK.regen * dt);
   state.st = Math.min(state.st, capOf(state.tot));
   if (GAME.mode === 'match' && GAME.phase === 'fight' && !COUNT && (isDown(0) || isDown(1))) fallStop();
   if (GAME.mode === 'match' && GAME.phase === 'fight') { GAME.time = Math.max(0, GAME.time - dt / (state.slow ? 0.25 : 1)); if (GAME.time <= 0) endRound('time'); }
@@ -3098,6 +3149,7 @@ function dizzy() {
 }
 function hud() {
   dizzy();
+  document.body.classList.toggle('playing', (GAME.mode === 'match' || GAME.mode === 'dummy') && !GAME.paused && !menuOpen());
   const fb = state.st / STAM.max, fr = O.st / STAM.max;
   const b = document.getElementById('stB'), r = document.getElementById('stR');
   document.getElementById('capB').style.width = (100 - capOf(state.tot)).toFixed(1) + '%';
@@ -3154,6 +3206,9 @@ function startMode(m, lv) {
   if (m !== 'tourMatch') TOUR.on = false;
   state.score = 0; state.scoreR = 0;
   if (m === 'tourMatch') { TOUR.on = true; m = 'match'; }
+  PK = perks();
+  if (PK.flex != null) { if (state.flexFree == null) state.flexFree = state.flex; state.flex = PK.flex; }
+  else if (state.flexFree != null) { state.flex = state.flexFree; state.flexFree = null; }
   if (m === 'editor') { GAME.mode = 'editor'; hideMenu(); resetFighters(-0.15, OPP_X); openEditor(true); return; }
   if (m === 'dummy') { setNames(ME, { name: 'HEDEF', code: '' }); GAME.mode = 'dummy'; GAME.phase = 'idle'; hideMenu(); resetFighters(-0.15, OPP_X); say('Antrenman · rakip hareketsiz'); return; }
   if (m === 'match' && !TOUR.on) { AIL = AI_LEVELS[lv || 'easy']; GAME.stage = 'Hızlı maç · ' + AIL.label; setNames(ME, randomFighter(new Set([ME.code]))); }
@@ -3171,7 +3226,7 @@ function startRound() {
     state.st = capOf(state.tot); O.st = capOf(O.tot);
   }
   REF.x = COURT_X; REF.z = REF_HOME_Z;
-  banner(first && GAME.stage ? `${GAME.stage.toLocaleUpperCase('tr-TR')}<small>${PLAY.codes[0]} ${NM(0)}  vs  ${NM(1)} ${PLAY.codes[1]}</small>` : L(`${GAME.round}. RAUNT`, `ROUND ${GAME.round}`), first ? 1.6 : 0.9);
+  banner(first && GAME.stage ? `${GAME.stage.toLocaleUpperCase(L('tr-TR', 'en'))}<small>${PLAY.codes[0]} ${NM(0)}  vs  ${NM(1)} ${PLAY.codes[1]}</small>` : L(`${GAME.round}. RAUNT`, `ROUND ${GAME.round}`), first ? 1.6 : 0.9);
   const ceremony = first ? [
     { d: 1.0, pose: 'chunbi', fn: () => { banner('CHARYEOT', 0.8); CER.mode = 'attn'; } },
     { d: 1.2, pose: 'refBow', fn: () => { banner('KYEONGRYE', 0.9); CER.mode = 'bow'; } },
@@ -3427,14 +3482,14 @@ document.querySelectorAll('#menu [data-mode]').forEach(b => b.addEventListener('
     if (SET.quality !== 'auto') setQuality(QL[SET.quality]);
   };
   $('setBtn').addEventListener('click', () => {
-    $('sLang').value = SET.lang; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power;
+    $('sLang').value = SET.lang; $('sTouch').value = SET.touch; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power;
     $('sets').classList.add('open'); setTimeout(() => $('sRound').focus(), 0);
   });
   const close = () => {
     const q = $('sQual').value, wasAuto = SET.quality === 'auto';
     Object.assign(SET, { roundSec: +$('sRound').value, quality: q, shake: $('sShake').checked, power: $('sPower').checked, post: $('sPost').checked });
     if (q === 'auto' && !wasAuto) setQuality(0);
-    const lang = $('sLang').value, relang = lang !== SET.lang; SET.lang = lang;
+    const lang = $('sLang').value, relang = lang !== SET.lang; SET.lang = lang; SET.touch = $('sTouch').value; window.dispatchEvent(new Event('tkd-settings'));
     saveSet(); if (relang) { location.reload(); return; } apply(); $('sets').classList.remove('open'); $('setBtn').focus();
   };
   $('setClose').addEventListener('click', close);
@@ -3469,13 +3524,138 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
   const f = profAfter; profAfter = null; if (f) f();
 });
 
+// ---------- touch controls: the on-screen buttons send the same key presses as the keyboard ----------
+{
+  const T = document.getElementById('touch');
+  const lbl = { front: L('ön ayak', 'front'), rear: L('arka ayak', 'rear'), spin: L('dönüş', 'spin'), punch: L('yumruk', 'punch'),
+    block: L('blok', 'block'), stance: L('gard', 'stance'), rotate: L('Oynamak için cihazı yan çevir', 'Turn your device sideways to play') };
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = lbl[e.dataset.t] || ''; });
+  const want = () => SET.touch === 'on' || (SET.touch !== 'off' && matchMedia('(pointer: coarse)').matches);
+  const apply = () => document.body.classList.toggle('touch', want());
+  apply(); window.addEventListener('tkd-settings', apply);
+  const send = (type, key) => document.body.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }));
+  T.querySelectorAll('button').forEach(btn => {
+    const key = btn.dataset.k; let id = null;
+    const up = (e) => { if (id === null || (e && e.pointerId !== id)) return; id = null; btn.classList.remove('on'); send('keyup', key); };
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { btn.setPointerCapture(id); } catch {} btn.classList.add('on'); send('keydown', key); if (navigator.vibrate) navigator.vibrate(8); });
+    btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+}
+
+// ---------- career: belts, four tiers of tournaments, skill points spent in a skill tree ----------
+const CAREER_KEY = 'tkd-career-v1';
+const BELTS = [
+  { xp: 0, c: '#f4f4f4', tr: 'Beyaz kuşak', en: 'White belt' }, { xp: 80, c: '#ffd23f', tr: 'Sarı kuşak', en: 'Yellow belt' },
+  { xp: 200, c: '#3ddc84', tr: 'Yeşil kuşak', en: 'Green belt' }, { xp: 380, c: '#3d7bff', tr: 'Mavi kuşak', en: 'Blue belt' },
+  { xp: 620, c: '#e0262f', tr: 'Kırmızı kuşak', en: 'Red belt' }, { xp: 900, c: '#15171c', tr: 'Siyah kuşak', en: 'Black belt' },
+];
+const TIERS = [
+  { tr: 'Kulüp Kupası', en: 'Club Cup', dtr: 'Kolay rakipler, finalde orta', den: 'Easy opponents, medium in the final', belt: 0, lv: ['easy', 'easy', 'easy', 'easy', 'easy', 'easy', 'medium'] },
+  { tr: 'Ulusal Açık', en: 'National Open', dtr: 'Kolay ve orta, finalde zor', den: 'Easy and medium, hard in the final', belt: 1, lv: ['easy', 'easy', 'medium', 'medium', 'medium', 'medium', 'hard'] },
+  { tr: 'Grand Prix', en: 'Grand Prix', dtr: 'Orta ve zor rakipler', den: 'Medium and hard opponents', belt: 3, lv: ['medium', 'medium', 'medium', 'medium', 'hard', 'hard', 'hard'] },
+  { tr: 'Dünya Şampiyonası', en: 'World Championships', dtr: 'Herkes zor', den: 'Every opponent is hard', belt: 4, lv: ['hard', 'hard', 'hard', 'hard', 'hard', 'hard', 'hard'] },
+];
+// five stats with three ranks each (rank n costs n points), and techniques unlocked once their stats are trained
+const STATS = [
+  { id: 'power', tr: 'Güç', en: 'Power', dtr: 'Vuruş etkisi +%5', den: 'Hit impact +5%' },
+  { id: 'speed', tr: 'Hız', en: 'Speed', dtr: 'Tekme hızı +%4', den: 'Kick speed +4%' },
+  { id: 'cond', tr: 'Kondisyon', en: 'Conditioning', dtr: 'Stamina dolumu +%10, tekme maliyeti −%5', den: 'Stamina recovery +10%, kick cost −5%' },
+  { id: 'flex', tr: 'Esneklik', en: 'Flexibility', dtr: 'Kafa tekmesi daha yükseğe çıkar', den: 'Head kicks reach higher' },
+  { id: 'def', tr: 'Savunma', en: 'Defense', dtr: 'Blok −%20 stamina, gelen darbe −%4', den: 'Blocking −20% stamina, incoming hits −4%' },
+];
+const UNLOCKS = [
+  { id: 'bandae', kicks: ['bandae'], tr: 'Pantetolyo', en: 'Pantetolyo', need: { speed: 1 } },
+  { id: 'mireo', kicks: ['mireo'], tr: 'İtme tekmesi', en: 'Push kick', need: { def: 1 } },
+  { id: 'dwi_jump', kicks: ['dwi_jump'], tr: 'Havada dwi', en: 'Jumping dwi', need: { speed: 1, power: 1 } },
+  { id: 'makas', kicks: ['makas', 'makas_head'], tr: 'Makas', en: 'Makas', need: { power: 1, flex: 1 } },
+  { id: 'tornado', kicks: ['tornado'], tr: 'Tornado', en: 'Tornado', need: { speed: 2, flex: 1 } },
+  { id: 'fall', kicks: ['dwi_fall', 'bandae_fall'], tr: 'Düşerek tekmeler', en: 'Falling kicks', need: { power: 2, cond: 1 } },
+];
+const UNLOCK_COST = 2;
+const newCareer = () => ({ xp: 0, sp: 0, ranks: { power: 0, speed: 0, cond: 0, flex: 0, def: 0 }, unlocks: [], w: 0, l: 0, titles: [0, 0, 0, 0] });
+let CAREER = (() => { try { return Object.assign(newCareer(), JSON.parse(localStorage.getItem(CAREER_KEY)) || {}); } catch { return newCareer(); } })();
+const saveCareer = () => { try { localStorage.setItem(CAREER_KEY, JSON.stringify(CAREER)); } catch {} };
+const beltOf = (xp) => { let b = 0; BELTS.forEach((B2, i) => { if (xp >= B2.xp) b = i; }); return b; };
+const inCareer = () => TOUR.on && TOUR.career != null;
+// the player's modifiers: neutral outside the career
+function perks() {
+  if (!inCareer()) return { power: 1, speed: 1, regen: 1, cost: 1, block: 1, absorb: 1, flex: null, locked: () => false };
+  const r = CAREER.ranks, locked = new Set(UNLOCKS.filter(u => !CAREER.unlocks.includes(u.id)).flatMap(u => u.kicks));
+  return { power: 1 + 0.05 * r.power, speed: 1 + 0.04 * r.speed, regen: 1 + 0.1 * r.cond, cost: 1 - 0.05 * r.cond,
+    block: 1 - 0.2 * r.def, absorb: 1 - 0.04 * r.def, flex: 0.6 + 0.133 * r.flex, locked: (k) => locked.has(k) };
+}
+let PK = { power: 1, speed: 1, regen: 1, cost: 1, block: 1, absorb: 1, flex: null, locked: () => false };   // set by perks() at each match start
+
+function openCareer() {
+  const C = CAREER, b = beltOf(C.xp), nb = BELTS[b + 1], lo = BELTS[b].xp;
+  const pct = nb ? Math.round(100 * (C.xp - lo) / (nb.xp - lo)) : 100;
+  let h = `<div class="top"><h2>${L('KARİYER', 'CAREER')}</h2>
+    <div class="belt"><i style="background:${BELTS[b].c}"></i>${esc(L(BELTS[b].tr, BELTS[b].en))}</div>
+    <div class="xp">${C.xp} XP${nb ? ` · ${L('sonraki', 'next')}: ${esc(L(nb.tr, nb.en))} (${nb.xp})` : ''}<u><b style="width:${pct}%"></b></u></div>
+    <div class="sp">${C.sp} ${L('yetenek puanı', 'skill points')}</div></div>
+    <p style="margin:0;color:var(--dim);font-size:13px">${L('Galibiyet', 'Wins')} ${C.w} · ${L('Mağlubiyet', 'Losses')} ${C.l} · ${L('Şampiyonluk', 'Titles')} ${C.titles.reduce((a, x) => a + x, 0)}</p>
+    <h3>${L('TURNUVALAR', 'EVENTS')}</h3><div class="ev">`;
+  TIERS.forEach((t, i) => {
+    const ok = b >= t.belt;
+    h += `<button data-tier="${i}" ${ok ? '' : 'disabled'}><b>${esc(L(t.tr, t.en))}${C.titles[i] ? ` · 🏆${C.titles[i]}` : ''}</b><i>${esc(L(t.dtr, t.den))}</i>
+      <i>${ok ? L('Katıl', 'Enter') : L('Gerekli', 'Requires') + ': ' + esc(L(BELTS[t.belt].tr, BELTS[t.belt].en))}</i></button>`;
+  });
+  h += `</div><h3>${L('YETENEK AĞACI', 'SKILL TREE')}</h3><div class="tree">`;
+  for (const st of STATS) {
+    const r = C.ranks[st.id];
+    h += `<div class="br"><h4>${esc(L(st.tr, st.en))}</h4><p>${esc(L(st.dtr, st.den))}</p>`;
+    for (let n = 1; n <= 3; n++) {
+      const own = r >= n, next = r === n - 1, can = next && C.sp >= n;
+      h += `<button class="node${own ? ' own' : ''}" data-stat="${st.id}" ${can ? '' : 'disabled'}>${own ? '✓ ' : ''}${L('Seviye', 'Rank')} ${n}${own ? '' : ` · ${n} ${L('puan', 'pt')}`}</button>`;
+    }
+    h += '</div>';
+  }
+  h += `</div><h3>${L('TEKNİKLER', 'TECHNIQUES')}</h3><div class="tech">`;
+  for (const u of UNLOCKS) {
+    const own = C.unlocks.includes(u.id), met = Object.entries(u.need).every(([k, v]) => C.ranks[k] >= v), can = !own && met && C.sp >= UNLOCK_COST;
+    const req = Object.entries(u.need).map(([k, v]) => { const st = STATS.find(x => x.id === k); return `${L(st.tr, st.en)} ${v}`; }).join(' + ');
+    h += `<button class="${own ? 'own' : ''}" data-unlock="${u.id}" ${can ? '' : 'disabled'}><b>${own ? '✓ ' : ''}${esc(L(u.tr, u.en))}</b><i>${own ? L('Açık', 'Unlocked') : `${esc(req)} · ${UNLOCK_COST} ${L('puan', 'pts')}`}</i></button>`;
+  }
+  h += `</div><p style="margin:0;font-size:12px;color:var(--dim)">${L('Kariyerde bazı teknikler kilitli başlar; hızlı maç ve turnuvada hepsi açıktır. Bonuslar yalnızca kariyer maçlarında geçerlidir.', 'Some techniques start locked in the career; quick matches and tournaments have them all. Bonuses apply only to career bouts.')}</p>
+    <div class="foot"><button id="carReset">${L('Kariyeri sıfırla', 'Reset career')}</button><button id="carBack" class="k"><b>${L('Menü', 'Menu')}</b></button></div>`;
+  const card = document.getElementById('carCard'); card.innerHTML = h;
+  document.getElementById('career').classList.add('open');
+  card.querySelectorAll('[data-tier]').forEach(btn => btn.addEventListener('click', () => {
+    document.getElementById('career').classList.remove('open');
+    TIMERS.length = 0; newTournament(+btn.dataset.tier); hideMenu(); showBracket();
+  }));
+  card.querySelectorAll('[data-stat]').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.stat, n = C.ranks[id] + 1; if (n > 3 || C.sp < n) return;
+    C.sp -= n; C.ranks[id] = n; saveCareer(); openCareer();
+  }));
+  card.querySelectorAll('[data-unlock]').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.unlock; if (C.unlocks.includes(id) || C.sp < UNLOCK_COST) return;
+    C.sp -= UNLOCK_COST; C.unlocks.push(id); saveCareer(); openCareer();
+  }));
+  document.getElementById('carBack').addEventListener('click', () => { document.getElementById('career').classList.remove('open'); showMenu(); });
+  document.getElementById('carReset').addEventListener('click', () => {
+    if (!confirm(L('Kariyer sıfırlansın mı? Kuşak, puanlar ve yetenekler silinir.', 'Reset the career? Belt, points and skills will be deleted.'))) return;
+    CAREER = newCareer(); saveCareer(); openCareer();
+  });
+  setTimeout(() => (card.querySelector('[data-tier]:not([disabled])') || card.querySelector('button')).focus(), 0);
+}
+document.getElementById('careerBtn').addEventListener('click', () => {
+  if (!ME) { openProfile(() => { document.getElementById('menu').classList.add('open'); openCareer(); }); return; }
+  openCareer();
+});
+document.getElementById('career').addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('career').classList.remove('open'); showMenu(); } });
+
 // ---------- tournament: 8 fighters, single elimination; the hard opponent is seeded into the other half ----------
-const TOUR = { on: false, P: [], rounds: [], res: [], over: false, champ: null };
+const TOUR = { on: false, P: [], rounds: [], res: [], over: false, champ: null, career: null };
 const STAGES = ['Çeyrek final', 'Yarı final', 'Final'];
-function newTournament() {
+function newTournament(tier = null) {
   const used = new Set([ME.code]), P = [{ ...ME, you: true, lv: null }];
-  for (let i = 0; i < 7; i++) { const f = randomFighter(used); used.add(f.code); P.push({ ...f, lv: i === 6 ? 'hard' : Math.random() < 0.5 ? 'easy' : 'medium' }); }
-  Object.assign(TOUR, { on: true, P, rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], res: [[]], over: false, champ: null });
+  for (let i = 0; i < 7; i++) {
+    const f = randomFighter(used); used.add(f.code);
+    P.push({ ...f, lv: tier != null ? TIERS[tier].lv[i] : i === 6 ? 'hard' : Math.random() < 0.5 ? 'easy' : 'medium' });
+  }
+  Object.assign(TOUR, { on: true, P, rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], res: [[]], over: false, champ: null, career: tier, gain: { xp: 0, sp: 0 } });
 }
 const LVW = { easy: 1, medium: 1.7, hard: 5 };
 function simBout(a, b) {                  // AI vs AI: the hard fighter always gets through
@@ -3513,7 +3693,9 @@ function showBracket(note) {
   const go = document.getElementById('tourGo');
   const playing = youIn(r) && !(TOUR.res[r] || [])[tourMatchIndex(r) / 2];
   go.hidden = !playing;
-  document.getElementById('tourT').textContent = TOUR.over ? 'TURNUVA BİTTİ' : 'TURNUVA · ' + STAGES[r].toLocaleUpperCase('tr-TR');
+  document.getElementById('tourT').textContent = (TOUR.career != null ? L(TIERS[TOUR.career].tr, TIERS[TOUR.career].en).toLocaleUpperCase(L('tr-TR', 'en')) + ' · ' : '')
+    + (TOUR.over ? 'TURNUVA BİTTİ' : 'TURNUVA · ' + STAGES[r].toLocaleUpperCase('tr-TR'));
+  document.getElementById('tourMenu').textContent = TOUR.career != null ? L('Kariyer', 'Career') : L('Menü', 'Menu');
   document.getElementById('tourSub').textContent = note || (playing ? 'Sıradaki maç senin.' : '');
   document.getElementById('tour').classList.add('open');
   setTimeout(() => (playing ? go : document.getElementById('tourMenu')).focus(), 0);
@@ -3521,12 +3703,27 @@ function showBracket(note) {
 document.getElementById('tourGo').addEventListener('click', () => {
   const r = TOUR.rounds.length - 1, i = tourMatchIndex(r), L = TOUR.rounds[r];
   const oppIdx = L[i] === 0 ? L[i + 1] : L[i], o = TOUR.P[oppIdx];
-  AIL = AI_LEVELS[o.lv]; GAME.stage = STAGES[r];
+  AIL = AI_LEVELS[o.lv]; GAME.stage = (TOUR.career != null ? LT(TIERS[TOUR.career].tr, TIERS[TOUR.career].en) + ' · ' : '') + STAGES[r];   // L is the bracket here
   setNames(ME, o);
   document.getElementById('tour').classList.remove('open');
   startMode('tourMatch');
 });
-document.getElementById('tourMenu').addEventListener('click', () => { document.getElementById('tour').classList.remove('open'); GAME.mode = 'menu'; showMenu(); });
+document.getElementById('tourMenu').addEventListener('click', () => {
+  document.getElementById('tour').classList.remove('open'); GAME.mode = 'menu';
+  if (TOUR.career != null) { TOUR.on = false; showMenu(); openCareer(); } else showMenu();
+});
+// XP and skill points: a bout won is worth more at the higher tiers; reaching the final and winning the title pay extra
+function careerReward(won, r) {
+  const t = TOUR.career, b0 = beltOf(CAREER.xp);
+  let xp = won ? 20 + 10 * t : 8, sp = won ? 1 : 0;
+  if (won) CAREER.w++; else CAREER.l++;
+  if (TOUR.over && TOUR.champ === 0) { xp += 50 * (t + 1); sp += 2; CAREER.titles[t]++; }
+  else if (r === 2 && !won) { xp += 20 * (t + 1); sp += 1; }       // lost the final
+  CAREER.xp += xp; CAREER.sp += sp; TOUR.gain.xp += xp; TOUR.gain.sp += sp; saveCareer();
+  const b1 = beltOf(CAREER.xp);
+  return `+${xp} XP` + (sp ? ` · +${sp} ${L('puan (yetenek)', 'skill point' + (sp > 1 ? 's' : ''))}` : '') +
+    (b1 > b0 ? ` · ${L('Yeni kuşak', 'New belt')}: ${L(BELTS[b1].tr, BELTS[b1].en)}!` : '');
+}
 function tourAfterMatch(win) {
   const r = TOUR.rounds.length - 1, i = tourMatchIndex(r), L = TOUR.rounds[r];
   const youFirst = L[i] === 0, opp = youFirst ? L[i + 1] : L[i];
@@ -3538,6 +3735,7 @@ function tourAfterMatch(win) {
     while (!TOUR.over) finishRound(TOUR.rounds.length - 1);
     note = `${['Çeyrek finalde', 'Yarı finalde', 'Finalde'][r]} elendin. Şampiyon: ${TOUR.P[TOUR.champ].code} ${TOUR.P[TOUR.champ].name}`;
   } else note = TOUR.over ? 'ŞAMPİYONSUN!' : `${STAGES[r]} geçildi. Sıradaki: ${STAGES[r + 1]}`;
+  if (TOUR.career != null) note += ' · ' + careerReward(youWon, r);
   GAME.mode = 'menu'; GAME.paused = true;
   showBracket(note);
 }
@@ -3561,7 +3759,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
