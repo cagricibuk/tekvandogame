@@ -44,9 +44,14 @@ body.touch #menu [data-mode=editor]{display:none}body.touch.playing #touch{displ
   display:grid;place-items:center;text-align:center;padding:0;min-height:0;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(2px)}
 #touch button.on{background:rgba(91,131,255,.55);border-color:#9db6ff}
 #touch b{font:700 20px "Barlow Condensed",sans-serif;line-height:1}#touch i{font:600 9px Barlow;font-style:normal;letter-spacing:1px;color:#d5dbe5;text-transform:uppercase}
-#touch .tpad{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:22px;width:170px;height:170px}
-#touch .tpad button{width:62px;height:62px;font-size:20px}
-#touch .lf{left:0;top:54px}#touch .rt{right:0;top:54px}#touch .up{left:54px;top:0;width:58px!important;height:50px!important}#touch .dn{left:54px;bottom:0;width:58px!important;height:50px!important}
+/* one-thumb stick: slide anywhere in the circle, diagonals included (forward + up = head kick while stepping in) */
+#stick{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:14px;width:176px;height:176px;pointer-events:auto;touch-action:none}
+#stick .ring{position:absolute;inset:0;border-radius:50%;background:rgba(20,26,37,.38);border:1.5px solid rgba(255,255,255,.25)}
+#stick .knob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:rgba(91,131,255,.45);border:1.5px solid rgba(255,255,255,.5);transition:transform .08s}
+#stick.on .knob{transition:none;background:rgba(91,131,255,.7)}
+#stick .ar{position:absolute;font-style:normal;font-size:15px;color:rgba(255,255,255,.55);transform:translate(-50%,-50%)}
+#stick .ar.on{color:#ffd23f}
+#stick .u{left:50%;top:13px}#stick .d{left:50%;top:163px}#stick .l{left:13px;top:50%}#stick .r{left:163px;top:50%}
 #touch .tact{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:20px;width:200px;height:190px}
 #touch .tact button{width:72px;height:72px;display:grid;align-content:center;gap:1px}
 #touch .fr{left:0;top:62px}#touch .re{right:0;top:62px}#touch .sp{left:64px;top:0}#touch .pu{left:64px;bottom:-6px;width:60px!important;height:60px!important}
@@ -190,10 +195,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 <div class="dizzy" id="dzB"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div><div class="dizzy" id="dzR"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div>
 <button id="dev" title="Geliştirici araçları" aria-label="Geliştirici araçları">⚙</button>
 <div id="touch" aria-hidden="true">
-  <div class="tpad">
-    <button data-k="ArrowUp" class="up">▲</button><button data-k="ArrowLeft" class="lf">◀</button>
-    <button data-k="ArrowRight" class="rt">▶</button><button data-k="ArrowDown" class="dn">▼</button>
-  </div>
+  <div id="stick"><i class="ring"></i><i class="knob"></i><i class="ar u">▲</i><i class="ar d">▼</i><i class="ar l">◀</i><i class="ar r">▶</i></div>
   <div class="tact">
     <button data-k="u" class="pu"><b>U</b><i data-t="punch"></i></button><button data-k="l" class="sp"><b>L</b><i data-t="spin"></i></button>
     <button data-k="j" class="fr"><b>J</b><i data-t="front"></i></button><button data-k="k" class="re"><b>K</b><i data-t="rear"></i></button>
@@ -2185,6 +2187,7 @@ function startKick(name, w = 0, mv = curMove(), charge = 0) {
   state.charge = tired ? charge * 0.5 : charge; state.whiff = false; state.started = true; state.prevFoot = null; state.chargeV = 0; state.contact = null; state.kickScored = false; state.landed = false;
 }
 function runTech(id, mv, charge = 0) {
+  if (window.__techLog) window.__techLog.push(arguments[0]);
   // combo: front-leg technique out of a forward dash = push kick with the sole
   if ((id === 'dollyo_front' || id === 'yop') && ((state.dash && state.dash.dir > 0) || (state.dashDir > 0 && time - (state.dashEnd ?? -9) < 0.25))) id = 'mireo';
   // combo: a back kick straight out of a retreating front-leg roundhouse becomes a jumping back kick to the head
@@ -3228,7 +3231,7 @@ function startMode(m, lv) {
   if (PK.flex != null) { if (state.flexFree == null) state.flexFree = state.flex; state.flex = PK.flex; }
   else if (state.flexFree != null) { state.flex = state.flexFree; state.flexFree = null; }
   if (m === 'editor') { GAME.mode = 'editor'; hideMenu(); resetFighters(-0.15, OPP_X); openEditor(true); return; }
-  if (m === 'dummy') { setNames(ME, { name: 'HEDEF', code: '' }); GAME.mode = 'dummy'; GAME.phase = 'idle'; hideMenu(); resetFighters(-0.15, OPP_X); say('Antrenman · rakip hareketsiz'); return; }
+  if (m === 'dummy') { setNames(ME, { name: L('HEDEF', 'TARGET'), code: '' }); GAME.mode = 'dummy'; GAME.phase = 'idle'; hideMenu(); resetFighters(-0.15, OPP_X); say('Antrenman · rakip hareketsiz'); return; }
   if (m === 'match' && !TOUR.on) { AIL = AI_LEVELS[lv || 'easy']; GAME.stage = 'Hızlı maç · ' + AIL.label; setNames(ME, randomFighter(new Set([ME.code]))); }
   GAME.mode = 'match'; GAME.round = 1; GAME.wins = [0, 0]; GAME.total = [0, 0]; GAME.log = []; state.tot = 100; O.tot = 100;
   hideMenu(); startRound();
@@ -3573,10 +3576,60 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
   const apply = () => document.body.classList.toggle('touch', want());
   apply(); window.addEventListener('tkd-settings', apply);
   const send = (type, key) => document.body.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }));
+  // --- stick: the finger's direction from the centre, in eight sectors, held as arrow keys
+  {
+    const S = document.getElementById('stick'), knob = S.querySelector('.knob'), AR = { arrowup: 'u', arrowdown: 'd', arrowleft: 'l', arrowright: 'r' };
+    const DIRS = [['arrowright'], ['arrowright', 'arrowup'], ['arrowup'], ['arrowleft', 'arrowup'], ['arrowleft'], ['arrowleft', 'arrowdown'], ['arrowdown'], ['arrowright', 'arrowdown']];
+    const KEYNAME = { arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight' };
+    let id = null, cur = new Set();
+    const setDirs = (next) => {
+      for (const k of cur) if (!next.has(k)) { send('keyup', KEYNAME[k]); S.querySelector('.' + AR[k]).classList.remove('on'); }
+      for (const k of next) if (!cur.has(k)) { send('keydown', KEYNAME[k]); S.querySelector('.' + AR[k]).classList.add('on'); }
+      cur = next;
+    };
+    const move = (e) => {
+      const r = S.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), d = Math.hypot(dx, dy);
+      const k = Math.min(1, (R - 33) / Math.max(d, 1));
+      knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+      if (d < R * 0.22) { setDirs(new Set()); return; }                         // dead zone in the middle
+      const sector = ((Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+      setDirs(new Set(DIRS[sector]));
+    };
+    const end = (e) => { if (id === null || e.pointerId !== id) return; id = null; S.classList.remove('on'); knob.style.transform = ''; setDirs(new Set()); };
+    S.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { S.setPointerCapture(id); } catch {} S.classList.add('on'); move(e); });
+    S.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+    S.addEventListener('pointerup', end); S.addEventListener('pointercancel', end); S.addEventListener('lostpointercapture', end);
+  }
+  // --- kick buttons: a combo doesn't need both thumbs at the same instant. A released kick button stays "held" for a
+  // short grace window, so tapping J then K quickly is the same as J + K together; sliding a finger from J onto K also counts.
+  const GRACE = 110, KICKKEYS = new Set(['j', 'k', 'l']);
+  const logical = new Set(), fingers = new Map();               // keys sent down; pointer -> kick keys it touches
+  let graceT = null;
+  const physical = () => { let n = 0; for (const set of fingers.values()) n += set.size; return n; };
+  const releaseGroup = () => { graceT = null; for (const k of logical) send('keyup', k); logical.clear(); T.querySelectorAll('.tact button.on').forEach(b => b.classList.remove('on')); };
+  const kickDown = (k, btn) => { if (graceT) { clearTimeout(graceT); graceT = null; } if (!logical.has(k)) { logical.add(k); send('keydown', k); } btn.classList.add('on'); };
   T.querySelectorAll('button').forEach(btn => {
-    const key = btn.dataset.k; let id = null;
-    const up = (e) => { if (id === null || (e && e.pointerId !== id)) return; id = null; btn.classList.remove('on'); send('keyup', key); };
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { btn.setPointerCapture(id); } catch {} btn.classList.add('on'); send('keydown', key); if (navigator.vibrate) navigator.vibrate(8); });
+    const key = btn.dataset.k, kick = KICKKEYS.has(key);
+    let id = null;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); if (id !== null) return; id = e.pointerId; try { btn.setPointerCapture(id); } catch {}
+      if (navigator.vibrate) navigator.vibrate(8);
+      if (kick) { fingers.set(id, new Set([key])); kickDown(key, btn); return; }
+      btn.classList.add('on'); send('keydown', key);
+    });
+    if (kick) btn.addEventListener('pointermove', (e) => {            // slide onto another kick button: add it to the combo
+      if (e.pointerId !== id) return;
+      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('#touch .tact button');
+      const k2 = over && over.dataset.k;
+      if (k2 && KICKKEYS.has(k2) && !fingers.get(id).has(k2)) { fingers.get(id).add(k2); kickDown(k2, over); }
+    });
+    const up = (e) => {
+      if (id === null || (e && e.pointerId !== id)) return;
+      const pid = id; id = null;
+      if (!kick) { btn.classList.remove('on'); send('keyup', key); return; }
+      fingers.delete(pid);
+      if (!physical()) graceT = setTimeout(releaseGroup, GRACE);      // last finger off: wait briefly for a follow-up tap
+    };
     btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
@@ -3798,7 +3851,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { keys, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
