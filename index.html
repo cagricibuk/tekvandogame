@@ -28,6 +28,7 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 #board .st u{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.75) 0 3px,rgba(0,0,0,.45) 3px 5px)}#board .r .st u{right:auto;left:0}
 #mash{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);width:min(360px,calc(100% - 40px));display:none;z-index:5;text-align:center;font:600 15px Barlow;text-shadow:0 1px 6px #000}#mash.on{display:block}
 #mash .b{height:14px;border-radius:7px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden;margin:6px 0}#mash .b i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#3ddc84)}
+#mash .mt{display:none}body.touch #mash .mt{display:block}body.touch #mash .mk{display:none}
 #mash .c{font:700 26px 'Barlow Condensed',sans-serif;color:#ffd23f}
 #vfx{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;box-shadow:inset 0 0 180px 50px var(--vc,#e0262f)}
 #board .st i{display:block;height:100%;width:100%;background:#3ddc84}#board .r .st i{margin-left:auto}
@@ -249,7 +250,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <div style="display:flex;gap:8px;justify-content:flex-end"><button id="tourMenu">Menü</button><button id="tourGo" class="k"><b>Maça çık</b></button></div>
 </div></div>
 <div id="vfx"></div>
-<div id="mash" role="status"><div>Kalk! <b>K</b> (gamepad <b>A</b>) tuşuna art arda bas</div><div class="b"><i id="mashFill"></i></div><div class="c" id="mashT">7</div></div>
+<div id="mash" role="status"><div class="mk">Kalk! <b>K</b> (gamepad <b>A</b>) tuşuna art arda bas</div><div class="mt">Kalk! Ekrana art arda dokun</div><div class="b"><i id="mashFill"></i></div><div class="c" id="mashT">7</div></div>
 <div id="info"><b>← →</b> adım · iki kez bas: <b>dash</b> · <b>Shift</b> / <b>I</b> stance<br><b>Space</b> blok (basılı) · bırak: gövde · <b>↑</b> kafa<br><b>K</b> arka ayak · <b>J</b> ön ayak · <b>L</b> dönüş <span style="opacity:.7">(gamepad: A · X · B)</span><br>Arka ayak: <b>K</b> dollyo · <b>↑+K</b> kafa dollyo · <b>↓+K</b> ap<br>Ön ayak: <b>J</b> dollyo · <b>↓+J</b> yop · <b>↑+J</b> naeryo<br>İki ayak: <b>K+J</b> makas (<b>↑</b> kafa) · <b>←+J</b> ardından <b>L</b>: havada dwi<br>Yumruk (gövde, 1 puan): <b>U</b> ön el · <b>↓+U</b> arka el · İleri dash + <b>J</b>: itme tekmesi<br>Dönüş: <b>L</b> dwi · <b>↑+L</b> pantetolyo · <b>J+L</b> tornado<br>Tekmede <b>→</b> üstüne giderek, <b>←</b> kaçarak · zincir: tekme sürerken bas<br>Düşerek: <b>K+L</b> dwi · <b>↑+K+L</b> pantetolyo (tutmazsa gam-jeom)<br>Alanı terk etmek / düşmek: gam-jeom (son 10 sn: rakibe 2 puan)<br>Kritik (aynı stance): rakibin arka ayak tekmesine dwi / pantetolyo, yop chagisine naeryo → hakem sayar<br>Tuşu <b>basılı tut, bırak</b>: güçlü vuruş (sersemletebilir)<br>Puan için temiz temas gerekir · dönerek tekmeler zor</div>
 <div id="bar">
   <label id="techL"><span>Teknik</span><select id="tech"></select></label>
@@ -370,7 +371,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Kalk!', 'Get up!'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
     // match flow
@@ -3602,7 +3603,7 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
       }
     };
     const end = (e) => { if (id === null || e.pointerId !== id) return; id = null; S.classList.remove('on'); knob.style.transform = ''; setDirs(new Set()); };
-    S.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { S.setPointerCapture(id); } catch {} S.classList.add('on'); t0 = performance.now(); flicked = true; move(e); });   // armed only once the thumb has been in the middle
+    S.addEventListener('pointerdown', (e) => { if (GAME.phase === 'count' && COUNT && COUNT.who === 0 && !COUNT.rec) { e.preventDefault(); mashPress(); return; } e.preventDefault(); if (id !== null) return; id = e.pointerId; try { S.setPointerCapture(id); } catch {} S.classList.add('on'); t0 = performance.now(); flicked = true; move(e); });   // armed only once the thumb has been in the middle
     S.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
     S.addEventListener('pointerup', end); S.addEventListener('pointercancel', end); S.addEventListener('lostpointercapture', end);
   }
@@ -3614,10 +3615,15 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
   const physical = () => { let n = 0; for (const set of fingers.values()) n += set.size; return n; };
   const releaseGroup = () => { graceT = null; for (const k of logical) send('keyup', k); logical.clear(); T.querySelectorAll('.tact button.on').forEach(b => b.classList.remove('on')); };
   const kickDown = (k, btn) => { if (graceT) { clearTimeout(graceT); graceT = null; } if (!logical.has(k)) { logical.add(k); send('keydown', k); } btn.classList.add('on'); };
+  // knocked down and counted: the grace window would merge fast taps into one long press, so here every tap anywhere is a press
+  const mashing = () => GAME.phase === 'count' && COUNT && COUNT.who === 0 && !COUNT.rec;
+  const mashTap = (e) => { if (!mashing()) return false; e.preventDefault(); releaseGroup(); mashPress(); if (navigator.vibrate) navigator.vibrate(6); return true; };
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.target.closest('#touch button,#stick,#menu,.ovl')) mashTap(e); }, { passive: false });
   T.querySelectorAll('button').forEach(btn => {
     const key = btn.dataset.k, kick = KICKKEYS.has(key);
     let id = null;
     btn.addEventListener('pointerdown', (e) => {
+      if (mashTap(e)) return;
       e.preventDefault(); if (id !== null) return; id = e.pointerId; try { btn.setPointerCapture(id); } catch {}
       if (navigator.vibrate) navigator.vibrate(8);
       if (kick) { fingers.set(id, new Set([key])); kickDown(key, btn); return; }
