@@ -39,7 +39,7 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 #dev:hover,body.dev #dev{opacity:1}
 /* touch controls: thumb pads on a phone or tablet, shown only during play */
 #touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:4;user-select:none;-webkit-user-select:none}
-body.touch.playing #touch{display:block}body.touch #dev,body.touch #info{display:none!important}
+body.touch #menu [data-mode=editor]{display:none}body.touch.playing #touch{display:block}body.touch.playing #fsBtn{display:none}body.touch #dev,body.touch #info{display:none!important}
 #touch button{pointer-events:auto;position:absolute;touch-action:none;border-radius:50%;background:rgba(20,26,37,.42);border:1.5px solid rgba(255,255,255,.28);color:#fff;
   display:grid;place-items:center;text-align:center;padding:0;min-height:0;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(2px)}
 #touch button.on{background:rgba(91,131,255,.55);border-color:#9db6ff}
@@ -55,11 +55,27 @@ body.touch.playing #touch{display:block}body.touch #dev,body.touch #info{display
 #touch .tpause{left:max(12px,env(safe-area-inset-left));top:46px;width:44px;height:44px;font-size:14px}
 #rotate{display:none;position:fixed;inset:0;z-index:20;background:#0b0e14;color:var(--ink);place-items:center;text-align:center}
 #rotate div{font-size:56px}#rotate p{font:600 16px Barlow;margin:8px 20px;color:var(--dim)}
-@media (orientation:portrait){body.touch #rotate{display:grid}}
+@media (orientation:portrait){body.touch.playing:not(.portraitOk) #rotate{display:grid}}
+#rotate button{margin-top:14px;min-height:44px;padding:6px 16px;text-align:center}
 #bar,#info{display:none!important}body.dev #bar{display:flex!important}body.dev #info{display:block!important}
-#menu{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(8,10,16,.55),rgba(8,10,16,.88));z-index:6}
+#menu{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;padding:12px 0;background:radial-gradient(ellipse at center,rgba(8,10,16,.55),rgba(8,10,16,.88));z-index:6}
 #menu.open{display:grid}
-#menu .box{width:min(340px,calc(100% - 32px));display:grid;gap:8px}
+#menu .box{width:min(340px,calc(100% - 32px));display:grid;gap:8px;margin:auto}
+/* phone in landscape: a compact menu in two columns so everything fits without scrolling */
+@media (max-height:520px){
+  #menu .box{width:min(640px,calc(100% - 24px));grid-template-columns:1fr 1fr;gap:6px 10px;align-items:start}
+  #menu h1,#menu .sub,#menu .who,#menu #resume,#menu details{grid-column:1/-1}
+  #menu .box h1{font-size:30px;letter-spacing:4px}#menu .box h1 span{font-size:15px;letter-spacing:8px;margin-top:0}
+  #menu .box .sub{margin:0;font-size:12px}#menu .box button{min-height:44px;padding:5px 12px}#menu .box button b{font-size:16px}
+  #menu .lbl{grid-column:1/-1;margin:0}#menu .row3{grid-column:1/-1}
+  .ovl .card{padding:12px;gap:8px}
+}
+#fsBtn{position:fixed;right:10px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;z-index:8;text-align:center;opacity:.8}
+body.fs #fsBtn{opacity:.45}
+#tapStart{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:radial-gradient(ellipse at center,#141a35,#05070f);text-align:center;cursor:pointer}
+body.needTap #tapStart{display:grid}
+#tapStart h1{font:700 40px/1 "Barlow Condensed",sans-serif;letter-spacing:5px;margin:0;color:#fff}#tapStart h1 span{display:block;font-size:20px;letter-spacing:10px;color:#ffd23f;margin-top:4px}
+#tapStart p{font:600 18px Barlow;color:#d5dbe5;margin:22px 0 0;animation:tapPulse 1.4s ease-in-out infinite}@keyframes tapPulse{50%{opacity:.45}}
 #menu h1{font:700 52px/1 "Barlow Condensed",sans-serif;letter-spacing:6px;margin:0;text-align:center}#menu h1 span{display:block;font-size:26px;letter-spacing:14px;color:#ffd23f;margin-top:4px;padding-left:14px}
 #menu .sub{margin:0 0 10px;text-align:center;color:var(--dim);font-size:14px}
 #menu button{min-height:54px;padding:8px 16px;display:grid}#menu button[hidden]{display:none}#menu button b{font-size:18px}
@@ -68,7 +84,7 @@ body.touch.playing #touch{display:block}body.touch #dev,body.touch #info{display
 #menu .lbl{font-size:12px;color:var(--dim);margin:4px 0 -2px}
 #menu .who{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;color:var(--dim)}#menu .who b{color:var(--ink)}
 #menu .who button{min-height:36px;padding:4px 12px;display:inline-block}
-.ovl{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,10,16,.86);z-index:7}.ovl.open{display:grid}
+.ovl{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;padding:12px 0;background:rgba(8,10,16,.86);z-index:7}.ovl.open{display:grid}
 .ovl .card{width:min(380px,calc(100% - 32px));display:grid;gap:10px;background:#141a25;border:1px solid #2c3547;border-radius:14px;padding:18px}
 .ovl h2{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:2px;margin:0}
 .ovl label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
@@ -185,7 +201,9 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <div class="tsmall"><button data-k=" " class="bl"><i data-t="block"></i></button><button data-k="Shift" class="st"><i data-t="stance"></i></button></div>
   <button data-k="Escape" class="tpause" aria-label="Pause">❚❚</button>
 </div>
-<div id="rotate"><div>⟳</div><p data-t="rotate"></p></div>
+<button id="fsBtn" aria-label="Full screen" title="Full screen">⛶</button>
+<div id="tapStart" role="button" aria-label="Start"><div><h1>TAEKWONDO<span>CHAMPION</span></h1><p data-t="tap"></p></div></div>
+<div id="rotate"><div><div>⟳</div><p data-t="rotate"></p><button id="rotOk" data-t="anyway"></button></div></div>
 <div id="menu" class="open" role="dialog" aria-label="Ana menü"><div class="box">
   <h1>TAEKWONDO<span>CHAMPION</span></h1><p class="sub" id="menuSub">2.5D tekvando dövüşü</p>
   <button id="resume" hidden><b>Devam et</b><i>Esc</i></button>
@@ -3529,7 +3547,28 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
   const T = document.getElementById('touch');
   const lbl = { front: L('ön ayak', 'front'), rear: L('arka ayak', 'rear'), spin: L('dönüş', 'spin'), punch: L('yumruk', 'punch'),
     block: L('blok', 'block'), stance: L('gard', 'stance'), rotate: L('Oynamak için cihazı yan çevir', 'Turn your device sideways to play') };
+  lbl.tap = L('Başlamak için dokun · tam ekran', 'Tap to play · full screen');
+  lbl.anyway = L('Dikey devam et', 'Play in portrait anyway');
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = lbl[e.dataset.t] || ''; });
+  // full screen can only start from a tap or click, so touch devices get a "tap to play" screen first
+  const root = document.documentElement;
+  const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const goFull = async () => {
+    try { if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' }); else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen(); } catch {}
+    try { await screen.orientation.lock('landscape'); } catch {}
+  };
+  const exitFull = () => { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {} };
+  const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  const fsBtn = document.getElementById('fsBtn');
+  if (!canFull) fsBtn.hidden = true;                      // e.g. iPhone Safari: no full screen for pages
+  fsBtn.addEventListener('click', (e) => { e.currentTarget.blur(); fsOn() ? exitFull() : goFull(); });
+  document.getElementById('rotOk').addEventListener('click', () => document.body.classList.add('portraitOk'));
+  const fsSync = () => document.body.classList.toggle('fs', fsOn());
+  document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+  if (matchMedia('(pointer: coarse)').matches && canFull) {
+    document.body.classList.add('needTap');
+    document.getElementById('tapStart').addEventListener('click', () => { document.body.classList.remove('needTap'); goFull(); });
+  }
   const want = () => SET.touch === 'on' || (SET.touch !== 'off' && matchMedia('(pointer: coarse)').matches);
   const apply = () => document.body.classList.toggle('touch', want());
   apply(); window.addEventListener('tkd-settings', apply);
