@@ -240,6 +240,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -553,6 +554,10 @@ async function fetchModel(url) {
     if (el) el.textContent = tot && all.length >= 2 ? Math.round(got / tot * 100) + '%' : (got / 1048576).toFixed(1) + ' MB';
   }
   const gltf = JSON.parse(await new Blob(parts).text());
+  // warm the browser cache for the textures, retrying a flaky request, so the loader doesn't drop one
+  await Promise.all((gltf.images || []).map(async (im) => {
+    for (let i = 0; i < 3; i++) { try { const r = await fetch(im.uri); if (r.ok) { await r.blob(); return; } } catch {} await new Promise(w => setTimeout(w, 400 * (i + 1))); }
+  }));
   const b64 = gltf.buffers[0].uri.split(',')[1];
   const raw = atob(b64); const bin = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
@@ -569,7 +574,10 @@ async function fetchModel(url) {
 }
 // HONG uses the same fighter model as CHUNG, with a red-protector texture (blue hues turned red)
 const redTex = new Promise((ok, no) => new THREE.TextureLoader().load('texR0.jpg', (t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
-Promise.all([fetchModel('fighter.json'), fetchModel('fighter.json'), fetchModel('ref.json'), redTex, fetchModel('ref.json'), fetchModel('ref.json')]).then(([a, b, c, rt, d, e]) => {
+// each model is downloaded once; the second fighter and the two coaches are skeleton-aware clones
+const cloneG = (g) => ({ scene: skClone(g.scene) });
+Promise.all([fetchModel('fighter.json'), fetchModel('ref.json'), redTex]).then(([a, c, rt]) => {
+  const b = cloneG(a), d = cloneG(c), e = cloneG(c);
   setupRig(P1, a); setupRig(P2, b); setupRig(RF, c); setupRig(CB, d); setupRig(CR, e);
   P2.mesh.material = P2.mesh.material.clone(); P2.mesh.material.map = rt; P2.mesh.material.needsUpdate = true;
   mesh = P1.mesh;
