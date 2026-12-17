@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tekvando test sahnesi</title>
+<title>Tekvando</title>
 <meta name="claude:search" content="A 2.5D taekwondo sparring prototype in the browser. A blue-protector fighter faces a red-protector opponent on a dark blue WT octagon with a white boundary and TAEKWONDO lettering, lilac surround, distant crowd stands, a small electronic scoreboard and a referee in shirt and tie. Gamepad-style controls (front leg, rear leg, spin buttons plus direction), roundhouse, axe, side, back, spinning and tornado kicks, stamina, blocking, dash and a keyframe animation editor.">
 <style>
 :root{--ink:#eef1f5;--dim:#9aa4b2;--blue:#1f4fd8;--red:#e0262f;--panel:rgba(14,18,26,.78)}
@@ -34,6 +34,7 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 #board.tired .b .st{animation:tired .4s 3}@keyframes tired{50%{background:#ffd23f}}
 #last{position:fixed;top:42px;left:50%;transform:translateX(-50%);font:600 13px Barlow;color:var(--ink);text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;opacity:0;z-index:3}
 #last.show{animation:lastFade 1.6s ease-in forwards}@keyframes lastFade{0%,60%{opacity:.95}100%{opacity:0}}
+#menu .credits p{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
 #dev{position:fixed;right:10px;bottom:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:18px;opacity:.55;z-index:4;text-align:center}
 #dev:hover,body.dev #dev{opacity:1}
 #bar,#info{display:none!important}body.dev #bar{display:flex!important}body.dev #info{display:block!important}
@@ -139,7 +140,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 <div class="dizzy" id="dzB"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div><div class="dizzy" id="dzR"><b>SERSEM</b><i>★</i><i>★</i><i>★</i><u></u></div>
 <button id="dev" title="Geliştirici araçları" aria-label="Geliştirici araçları">⚙</button>
 <div id="menu" class="open" role="dialog" aria-label="Ana menü"><div class="box">
-  <h1>TEKVANDO</h1><p class="sub" id="menuSub">2.5D sparring prototipi</p>
+  <h1>TEKVANDO</h1><p class="sub" id="menuSub">2.5D tekvando dövüşü</p>
   <button id="resume" hidden><b>Devam et</b><i>Esc</i></button>
   <div class="who"><span>Sporcu: <b id="meTxt">—</b></span><button id="profBtn">Değiştir</button></div>
   <button data-mode="tour"><b>Turnuva</b><i>8 sporcu · çeyrek final, yarı final, final</i></button>
@@ -149,6 +150,9 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <button data-mode="editor"><b>Animasyon editörü</b><i>tekmeleri keyframe ile düzenle</i></button>
   <button id="setBtn"><b>Ayarlar</b><i>raunt süresi · grafik · efektler</i></button>
   <details><summary>Kontroller</summary><div id="helpTxt"></div></details>
+  <details class="credits"><summary>Hakkında</summary><p>Tekvando · v0.9 · Çağrı Çıbuk<br>
+    Three.js (MIT) · flag-icons (MIT) · Barlow / Barlow Condensed yazı tipleri (SIL OFL 1.1)<br>
+    Sporcu ve hakem modelleri Meshy ile üretildi.</p></details>
 </div></div>
 <div id="banner"></div>
 <div id="prof" class="ovl" role="dialog" aria-label="Sporcu profili"><form class="card" id="profForm">
@@ -1506,6 +1510,9 @@ const SIMAPI = {
     document.getElementById('menu').classList.remove('open');
     startRound();
   },
+  // frame-exact stepping for screenshots: n logic steps (camera follows), then one drawn frame
+  step(n = 1) { for (let i = 0; i < n; i++) { tick(1 / 60); frame(1 / 60); } hud(); POST.render(); },
+  hold(on) { SIM.run = on; if (!on) { clock.getDelta(); requestAnimationFrame(loop); } },
   run(n = 3000) {                     // returns the match record once it is over
     const dt = 1 / 60;
     for (let i = 0; i < n; i++) {
@@ -3008,7 +3015,7 @@ function showMenu(sub) {
   if (GAME.mode !== 'menu') GAME.paused = true;
   const inGame = (GAME.mode === 'match' && GAME.phase !== 'over') || GAME.mode === 'dummy';
   document.getElementById('resume').hidden = !inGame;
-  document.getElementById('menuSub').textContent = sub || (inGame ? 'Duraklatıldı' : '2.5D sparring prototipi');
+  document.getElementById('menuSub').textContent = sub || (inGame ? 'Duraklatıldı' : '2.5D tekvando dövüşü');
   document.getElementById('menu').classList.add('open');
   setTimeout(() => (document.querySelector('#menu button:not([hidden])') || {}).focus?.(), 0);
 }
@@ -3427,7 +3434,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { sampleKick, PAIRS, CER, critical, COUNTX: () => COUNT, GJQ, RS, SET, endRound, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
