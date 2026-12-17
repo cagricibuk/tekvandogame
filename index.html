@@ -48,15 +48,16 @@ body.touch #menu [data-mode=editor]{display:none}body.touch.playing #touch{displ
 #stick{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:14px;width:176px;height:176px;pointer-events:auto;touch-action:none}
 #stick .ring{position:absolute;inset:0;border-radius:50%;background:rgba(20,26,37,.38);border:1.5px solid rgba(255,255,255,.25)}
 #stick .knob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:rgba(91,131,255,.45);border:1.5px solid rgba(255,255,255,.5);transition:transform .08s}
-#stick.on .knob{transition:none;background:rgba(91,131,255,.7)}
+#stick.on .knob{transition:none;background:rgba(91,131,255,.7)}#stick.flick .ring{border-color:#ffd23f;box-shadow:0 0 18px rgba(255,210,63,.5)}
 #stick .ar{position:absolute;font-style:normal;font-size:15px;color:rgba(255,255,255,.55);transform:translate(-50%,-50%)}
 #stick .ar.on{color:#ffd23f}
 #stick .u{left:50%;top:13px}#stick .d{left:50%;top:163px}#stick .l{left:13px;top:50%}#stick .r{left:163px;top:50%}
 #touch .tact{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:20px;width:200px;height:190px}
 #touch .tact button{width:72px;height:72px;display:grid;align-content:center;gap:1px}
 #touch .fr{left:0;top:62px}#touch .re{right:0;top:62px}#touch .sp{left:64px;top:0}#touch .pu{left:64px;bottom:-6px;width:60px!important;height:60px!important}
-#touch .tsmall{position:absolute;right:max(230px,calc(env(safe-area-inset-right) + 230px));bottom:24px;width:70px;height:150px}
-#touch .tsmall button{width:62px;height:62px;border-radius:16px}#touch .bl{left:0;bottom:0}#touch .st{left:0;top:0}
+#touch .tsmall{position:absolute;right:max(230px,calc(env(safe-area-inset-right) + 230px));bottom:18px;width:66px;height:206px}
+#touch .tsmall button{width:62px;height:62px;border-radius:16px;display:grid;align-content:center}#touch .st{left:0;top:0}#touch .ds{left:0;top:71px;background:rgba(255,210,63,.22);border-color:rgba(255,210,63,.55)}#touch .bl{left:0;bottom:0}
+@media (max-height:360px){#touch .tsmall{height:186px}#touch .tsmall button{width:56px;height:56px}#touch .ds{top:65px}}
 #touch .tpause{left:max(12px,env(safe-area-inset-left));top:46px;width:44px;height:44px;font-size:14px}
 #rotate{display:none;position:fixed;inset:0;z-index:20;background:#0b0e14;color:var(--ink);place-items:center;text-align:center}
 #rotate div{font-size:56px}#rotate p{font:600 16px Barlow;margin:8px 20px;color:var(--dim)}
@@ -200,7 +201,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
     <button data-k="u" class="pu"><b>U</b><i data-t="punch"></i></button><button data-k="l" class="sp"><b>L</b><i data-t="spin"></i></button>
     <button data-k="j" class="fr"><b>J</b><i data-t="front"></i></button><button data-k="k" class="re"><b>K</b><i data-t="rear"></i></button>
   </div>
-  <div class="tsmall"><button data-k=" " class="bl"><i data-t="block"></i></button><button data-k="Shift" class="st"><i data-t="stance"></i></button></div>
+  <div class="tsmall"><button data-k="Shift" class="st"><i data-t="stance"></i></button><button data-k="Dash" class="ds"><b>»</b><i data-t="dash"></i></button><button data-k=" " class="bl"><i data-t="block"></i></button></div>
   <button data-k="Escape" class="tpause" aria-label="Pause">❚❚</button>
 </div>
 <button id="fsBtn" aria-label="Full screen" title="Full screen">⛶</button>
@@ -3549,7 +3550,7 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
 {
   const T = document.getElementById('touch');
   const lbl = { front: L('ön ayak', 'front'), rear: L('arka ayak', 'rear'), spin: L('dönüş', 'spin'), punch: L('yumruk', 'punch'),
-    block: L('blok', 'block'), stance: L('gard', 'stance'), rotate: L('Oynamak için cihazı yan çevir', 'Turn your device sideways to play') };
+    block: L('blok', 'block'), stance: L('gard', 'stance'), dash: L('dash', 'dash'), rotate: L('Oynamak için cihazı yan çevir', 'Turn your device sideways to play') };
   lbl.tap = L('Başlamak için dokun · tam ekran', 'Tap to play · full screen');
   lbl.anyway = L('Dikey devam et', 'Play in portrait anyway');
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = lbl[e.dataset.t] || ''; });
@@ -3581,7 +3582,7 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
     const S = document.getElementById('stick'), knob = S.querySelector('.knob'), AR = { arrowup: 'u', arrowdown: 'd', arrowleft: 'l', arrowright: 'r' };
     const DIRS = [['arrowright'], ['arrowright', 'arrowup'], ['arrowup'], ['arrowleft', 'arrowup'], ['arrowleft'], ['arrowleft', 'arrowdown'], ['arrowdown'], ['arrowright', 'arrowdown']];
     const KEYNAME = { arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight' };
-    let id = null, cur = new Set();
+    let id = null, cur = new Set(), t0 = 0, flicked = false;
     const setDirs = (next) => {
       for (const k of cur) if (!next.has(k)) { send('keyup', KEYNAME[k]); S.querySelector('.' + AR[k]).classList.remove('on'); }
       for (const k of next) if (!cur.has(k)) { send('keydown', KEYNAME[k]); S.querySelector('.' + AR[k]).classList.add('on'); }
@@ -3591,12 +3592,17 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
       const r = S.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), d = Math.hypot(dx, dy);
       const k = Math.min(1, (R - 33) / Math.max(d, 1));
       knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
-      if (d < R * 0.22) { setDirs(new Set()); return; }                         // dead zone in the middle
+      if (d < R * 0.22) { setDirs(new Set()); t0 = performance.now(); flicked = false; return; }   // dead zone in the middle
       const sector = ((Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
       setDirs(new Set(DIRS[sector]));
+      // flick: from the dead zone to the rim in under 0.11 s, mostly sideways → dash that way (a slow push just walks)
+      if (!flicked && d > R * 0.85 && Math.abs(dx) > Math.abs(dy) * 1.4 && performance.now() - t0 < 110) {
+        flicked = true; send('keydown', 'Dash'); send('keyup', 'Dash');
+        S.classList.add('flick'); setTimeout(() => S.classList.remove('flick'), 180);
+      }
     };
     const end = (e) => { if (id === null || e.pointerId !== id) return; id = null; S.classList.remove('on'); knob.style.transform = ''; setDirs(new Set()); };
-    S.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { S.setPointerCapture(id); } catch {} S.classList.add('on'); move(e); });
+    S.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { S.setPointerCapture(id); } catch {} S.classList.add('on'); t0 = performance.now(); flicked = true; move(e); });   // armed only once the thumb has been in the middle
     S.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
     S.addEventListener('pointerup', end); S.addEventListener('pointercancel', end); S.addEventListener('lostpointercapture', end);
   }
@@ -3851,7 +3857,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { keys, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
