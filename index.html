@@ -112,6 +112,16 @@ body.needTap #tapStart{display:grid}
 #career .br{display:grid;gap:6px;align-content:start}#career .br h4{margin:0;font:700 16px "Barlow Condensed",sans-serif;letter-spacing:1px}#career .br p{margin:0;font-size:11px;color:var(--dim);min-height:28px}
 #career .node{min-height:40px;text-align:center;display:grid;place-items:center;font-size:13px}#career .node.own{background:#1f4fd8;border-color:#5b83ff}#career .node[disabled]{opacity:.4;cursor:default}
 #career .tech{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#career .tech button{min-height:54px;display:grid;gap:2px}#career .tech button.own{background:#1f4fd8;border-color:#5b83ff}#career .tech button[disabled]:not(.own){opacity:.45;cursor:default}
+#shop .card{width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+#shop .top{display:flex;gap:12px;align-items:center;justify-content:space-between}#shop .top h2{margin:0}
+.coin{font:700 18px "Barlow Condensed",sans-serif;color:#ffd23f;white-space:nowrap}#menu .coin{font-size:15px;margin-left:6px}
+#shop .items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+#shop .it{display:grid;gap:6px;align-content:start;padding:8px;border-radius:8px;background:#121824;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#shop .it.eq{box-shadow:inset 0 0 0 2px #5b83ff}
+#shop .it img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:#0b0f16}
+#shop .it h4{margin:0;font:700 17px "Barlow Condensed",sans-serif;letter-spacing:1px}#shop .it p{margin:0;font-size:12px;color:var(--dim)}
+#shop .it button{min-height:40px;text-align:center}#shop .it button[disabled]{opacity:.5;cursor:default}
+#shop .foot{display:flex;justify-content:flex-end}
 #career .foot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
 @media(max-width:700px){#career .tree{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #bracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center}
@@ -213,6 +223,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <button id="resume" hidden><b>Devam et</b><i>Esc</i></button>
   <div class="who"><span>Sporcu: <b id="meTxt">—</b></span><button id="profBtn">Değiştir</button></div>
   <button id="careerBtn" class="k"><b>Kariyer</b><i>kuşak al · yetenek ağacı · dört kademe turnuva</i></button>
+  <button id="shopBtn"><b>Dükkan <span class="coin" id="coinTxt"></span></b><i>skin · sevinç · saha girişi</i></button>
   <button data-mode="tour"><b>Turnuva</b><i>8 sporcu · çeyrek final, yarı final, final</i></button>
   <div class="lbl">Hızlı maç · 3 raunttan 2 · <span id="rdLen">1 dk</span></div>
   <div class="row3"><button data-mode="match" data-lv="easy"><b>Kolay</b></button><button data-mode="match" data-lv="medium"><b>Orta</b></button><button data-mode="match" data-lv="hard"><b>Zor</b></button></div>
@@ -244,6 +255,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <div style="display:flex;justify-content:flex-end"><button id="setClose" class="k"><b>Tamam</b></button></div>
 </div></div>
 <div id="career" class="ovl" role="dialog" aria-label="Career"><div class="card" id="carCard"></div></div>
+<div id="shop" class="ovl" role="dialog" aria-label="Shop"><div class="card" id="shopCard"></div></div>
 <div id="tour" class="ovl" role="dialog" aria-label="Turnuva tablosu"><div class="card">
   <h2 id="tourT">TURNUVA</h2><div id="tourSub" style="color:var(--dim);font-size:14px"></div>
   <div id="bracket"></div>
@@ -371,7 +383,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Kalk!', 'Get up!'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
     // match flow
@@ -782,7 +794,7 @@ Promise.all([fetchModel('fighter.json'), fetchModel('ref.json'), redTex]).then((
   const b = cloneG(a), d = cloneG(c), e = cloneG(c);
   setupRig(P1, a); setupRig(P2, b); setupRig(RF, c); setupRig(CB, d); setupRig(CR, e);
   P2.mesh.material = P2.mesh.material.clone(); P2.mesh.material.map = rt; P2.mesh.material.needsUpdate = true;
-  mesh = P1.mesh;
+  mesh = P1.mesh; applySkin(SHOP.skin);
   skel = new THREE.SkeletonHelper(B.hips); skel.visible = false; scene.add(skel);
   updateReferee(0, 0); updateCoaches(0, 0);
   if (centerOnHead('bandae')) { KICKS.bandae_fall = makeFallKick(KICKS.bandae, 'Düşerek pantetolyo', '↑+K+L · kafaya dönerek, yere düşerek'); KICKS.bandae_fall.centered = true; }
@@ -1771,12 +1783,13 @@ function updateOpponent(dt, t, ai) {
     if (nx < minX) { nx = Math.max(opp.position.x, minX); if (dir > 0) dir = 0; }
     if (nx > maxX) { nx = Math.max(maxX, Math.min(nx, opp.position.x)); if (dir < 0) dir = 0; }
     opp.position.x = nx;
-    updateFeet(dt, dir, OFEET, oppBase(), CER.w > 0.5 ? ATTN : STANCE);
+    updateFeet(dt, dir, OFEET, oppBase(), CER.w > 0.5 || ENT.w > 0.5 ? ATTN : STANCE);
     pose = idlePose(t * 0.96 + 0.31, dir);
     applyGuard(pose, O.blockW, O.blockLvl);
     reactLayer(pose, OPPS, look);
     stunLayer(pose, O.stun, t);
     if (CER.w > 0.01) pose = lerpPose(pose, cerPose(), CER.w);
+    if (ENT.w > 0.01) pose = lerpPose(pose, entPose(1, t), ENT.w);
     pose = emotionLayer(pose, 1, t);
     for (const sd of 'LR') { pose['f' + sd].p[0] = OFEET[sd].x - oppBase(); pose['f' + sd].p[1] += footLift(sd, OFEET); }
     if (O.from && O.blend < 1) { O.blend = Math.min(1, O.blend + dt / O.idleBlendT); pose = lerpPose(O.from, pose, sstep(0, 1, O.blend)); }
@@ -1798,10 +1811,82 @@ const ATTN = { hip: [0, 0.91, 0], hipRot: [90, 0, 0], spine: [0, 0, 0], look: 1,
   hL: { p: [0.2, -0.4, 0.02], e: [0.3, 0, -1] }, hR: { p: [-0.2, -0.4, 0.02], e: [-0.3, 0, -1] } };
 const CER = { mode: null, w: 0, b: 0 };
 const END = { win: -2, w: 0 };
+const ENT = { on: false, w: 0, t0: 0, opp: 'bounce' };
+const TAU = Math.PI * 2;
+// celebrations, on top of the attention pose turned half towards the crowd; s = seconds since the winner was declared
+const CELEB_FX = {
+  fists: (q, s) => {                 // both fists up, bouncing
+    const j = Math.abs(Math.sin(s * 6)); q.hip[1] += 0.05 * j;
+    q.hL = { p: [0.27, 0.58 + 0.05 * Math.sin(s * 6), 0.1], e: [1, -0.3, 0] };
+    q.hR = { p: [-0.27, 0.58 + 0.05 * Math.sin(s * 6 + 0.6), 0.1], e: [-1, -0.3, 0] };
+  },
+  flex: (q, s) => {                  // double biceps, squeezing on the beat
+    const k = Math.pow(Math.max(0, Math.sin(s * 4.2)), 3);
+    q.hipRot[0] = 12; q.spine = [0, -10 + 8 * k, 0]; q.hip[1] -= 0.04 * k; q.look = 0.6;
+    q.hL = { p: [0.46, 0.3 - 0.06 * k, -0.02 + 0.08 * k], e: [1, -1, 0] };
+    q.hR = { p: [-0.46, 0.3 - 0.06 * k, -0.02 + 0.08 * k], e: [-1, -1, 0] };
+  },
+  sky: (q, s) => {                   // one finger to the sky, the other fist on the chest
+    const w = Math.sin(s * 1.6);
+    q.spine = [0, -12, 3 * w]; q.nod = -18; q.look = 0.2;
+    q.hR = { p: [-0.1 + 0.03 * w, 0.66, 0.06], e: [-1, 0, 0] };
+    q.hL = { p: [0.06, 0.06, 0.17], e: [1, -1, 0] };
+  },
+  salute: (q, s) => {                // hand on the heart, then both arms open to the crowd, again and again
+    const c = (s % 2.6) / 2.6, open = sstep(0.45, 0.62, c) * (1 - sstep(0.9, 1, c));
+    q.spine = [0, -4 - 8 * open, 0]; q.look = 0.3 + 0.3 * open;
+    const heart = { p: [0.03, 0.04, 0.17], e: [-1, -1, 0] };
+    q.hR = open > 0.5 ? { p: [-0.52, 0.42, 0.14], e: [-1, -0.2, 0] } : heart;
+    q.hL = open > 0.5 ? { p: [0.52, 0.42, 0.14], e: [1, -0.2, 0] } : { p: [0.2, -0.38, 0.03], e: [0.3, 0, -1] };
+    q.hip[1] += 0.03 * open;
+  },
+};
+// walk-on before the first round, on the attention pose facing the opponent; s = seconds since it began
+const ENTR_FX = {
+  bounce: (p, s) => {                // on the toes, shaking the arms loose
+    p.hip[1] += -0.025 + 0.035 * Math.abs(Math.sin(s * 6.5));
+    p.hL = { p: [0.24, -0.33 + 0.05 * Math.sin(s * 13), 0.07], e: [1, 0, -1] };
+    p.hR = { p: [-0.24, -0.33 + 0.05 * Math.sin(s * 13 + 2), 0.07], e: [-1, 0, -1] };
+    p.spine[2] += 4 * Math.sin(s * 3.2);
+  },
+  chest: (p, s) => {                 // pounds the chest twice, then points at the opponent
+    if (s < 1.3) {
+      const k = Math.floor(s / 0.32) % 2, hit = Math.pow(Math.abs(Math.sin(s * Math.PI / 0.32)), 0.5);
+      const near = [0.05, 0.08, 0.17], far = [0.2, 0.0, 0.34];
+      const mix = (a, b, u) => a.map((x, i) => x + (b[i] - x) * u);
+      p.hL = { p: k === 0 ? mix(far, near, hit) : far, e: [1, -1, 0] };
+      p.hR = { p: k === 1 ? mix(far, near, hit).map((x, i) => i ? x : -x) : [-0.2, 0.0, 0.34], e: [-1, -1, 0] };
+      p.spine[1] = -6;
+    } else {
+      p.hR = { p: [-0.08, 0.2, 0.58], e: [-1, 0, 0] }; p.hL = { p: [0.14, -0.2, 0.16], e: [1, -0.5, 0] };
+      p.spine[1] = 4; p.nod = -6;
+    }
+  },
+  kihap: (p, s) => {                 // chunbi, a sharp straight punch with a shout, chunbi again
+    const hit = sstep(0.75, 0.85, s) * (1 - sstep(1.6, 1.9, s));
+    p.hip[1] -= 0.06 * hit;
+    p.hL = { p: [0.11, -0.22 + 0.06 * hit, 0.22 - 0.04 * hit], e: [1, -1, 0] };
+    p.hR = hit > 0.05 ? { p: [-0.04, 0.12 - 0.1 * (1 - hit), 0.62 * hit + 0.2 * (1 - hit)], e: [-1, -0.2, 0] } : { p: [-0.11, -0.22, 0.22], e: [-1, -1, 0] };
+    p.spine[1] = 6 * hit;
+    if (s > 0.8 && !p._k) p._k = 1;
+  },
+  loosen: (p, s) => {                // big arm circles, one arm after the other
+    const a = -Math.PI / 2 + s * 4.2, b = a + Math.PI;
+    p.hL = { p: [0.22, 0.05 + 0.45 * Math.sin(a), 0.45 * Math.cos(a)], e: [1, 0, 0] };
+    p.hR = { p: [-0.22, 0.05 + 0.45 * Math.sin(b), 0.45 * Math.cos(b)], e: [-1, 0, 0] };
+    p.spine[1] = 3; p.hip[1] += 0.02 * Math.sin(s * 8.4);
+  },
+};
+function entPose(who, t) {
+  const p = clone(ATTN);
+  (ENTR_FX[who === 0 ? SHOP.ent : ENT.opp] || ENTR_FX.bounce)(p, t - ENT.t0 + (who ? 0.15 : 0));
+  return p;
+}
 function cerUpdate(dt) {
   CER.w += ((CER.mode ? 1 : 0) - CER.w) * Math.min(1, dt * 6);
   CER.b += ((CER.mode === 'bow' ? 1 : 0) - CER.b) * Math.min(1, dt * 5);
   END.w += ((END.win > -2 && GAME.phase === 'over' ? 1 : 0) - END.w) * Math.min(1, dt * 4);
+  ENT.w += ((ENT.on && GAME.phase === 'intro' ? 1 : 0) - ENT.w) * Math.min(1, dt * 5);
 }
 function cerPose() {
   const p = clone(ATTN), b = CER.b;
@@ -1812,11 +1897,9 @@ function cerPose() {
 function emotionLayer(p, who, t) {
   if (END.w < 0.01 || END.win < -1) return p;
   let q = clone(p);
-  if (END.win === who) {               // winner: both fists up, bouncing
-    const j = Math.abs(Math.sin(t * 6));
-    q.hipRot[0] = 45; q.spine = [0, -8, 0]; q.look = 0.4; q.hip[1] += 0.05 * j;
-    q.hL = { p: [0.27, 0.58 + 0.05 * Math.sin(t * 6), 0.1], e: [1, -0.3, 0] };
-    q.hR = { p: [-0.27, 0.58 + 0.05 * Math.sin(t * 6 + 0.6), 0.1], e: [-1, -0.3, 0] };
+  if (END.win === who) {               // winner: the celebration bought in the shop (the AI picks one at random)
+    q.hipRot[0] = 45; q.spine = [0, -8, 0]; q.look = 0.4;
+    (CELEB_FX[who === 0 ? SHOP.cel : END.oppCel] || CELEB_FX.fists)(q, t - (END.t0 || 0));
   } else if (END.win === 1 - who) {    // loser: head down, hands on the hips
     q.hipRot[0] = 32; q.spine = [0, 30 + 3 * Math.sin(t * 1.2), 0]; q.look = 0; q.nod = 38; q.hip[1] -= 0.03;
     q.hL = { p: [0.24, -0.3, -0.02], e: [1, 0.2, 0] }; q.hR = { p: [-0.24, -0.3, -0.02], e: [-1, 0.2, 0] };
@@ -2696,7 +2779,7 @@ function tick(dt) {
       if (D.t >= 1) { state.dash = null; state.dashEnd = time; state.dashDir = D.dir; VFX.dust(fighter.position.x + D.dir * 0.2, -D.dir); }
     }
     fighter.position.x = Math.max(COURT_X - 4.5, nx);
-    if (!dashK) updateFeet(dt, move, FEET, fighter.position.x, CER.w > 0.5 ? inStance(ATTN) : stancePose());
+    if (!dashK) updateFeet(dt, move, FEET, fighter.position.x, CER.w > 0.5 || ENT.w > 0.5 ? inStance(ATTN) : stancePose());
     pose = idlePose(time, move);
     // clinch range: lead hand reaches for the opponent first, then both hands
     const d = opp.position.x - fighter.position.x;
@@ -2710,6 +2793,7 @@ function tick(dt) {
     reactLayer(pose, PRS);
     stunLayer(pose, state.stun, time);
     if (CER.w > 0.01) pose = lerpPose(pose, cerPose(), CER.w);
+    if (ENT.w > 0.01) pose = lerpPose(pose, entPose(0, time), ENT.w);
     pose = emotionLayer(pose, 0, time);
     if (dashK) { pose.hip[1] -= 0.04 * dashK; pose.hipRot[1] += (dashDir > 0 ? 8 : -6) * dashK; }
     pose = inStance(pose);
@@ -3234,7 +3318,7 @@ function startMode(m, lv) {
   else if (state.flexFree != null) { state.flex = state.flexFree; state.flexFree = null; }
   if (m === 'editor') { GAME.mode = 'editor'; hideMenu(); resetFighters(-0.15, OPP_X); openEditor(true); return; }
   if (m === 'dummy') { setNames(ME, { name: L('HEDEF', 'TARGET'), code: '' }); GAME.mode = 'dummy'; GAME.phase = 'idle'; hideMenu(); resetFighters(-0.15, OPP_X); say('Antrenman · rakip hareketsiz'); return; }
-  if (m === 'match' && !TOUR.on) { AIL = AI_LEVELS[lv || 'easy']; GAME.stage = 'Hızlı maç · ' + AIL.label; setNames(ME, randomFighter(new Set([ME.code]))); }
+  if (m === 'match' && !TOUR.on) { GAME.qlv = lv || 'easy'; AIL = AI_LEVELS[lv || 'easy']; GAME.stage = 'Hızlı maç · ' + AIL.label; setNames(ME, randomFighter(new Set([ME.code]))); }
   GAME.mode = 'match'; GAME.round = 1; GAME.wins = [0, 0]; GAME.total = [0, 0]; GAME.log = []; state.tot = 100; O.tot = 100;
   hideMenu(); startRound();
 }
@@ -3243,7 +3327,12 @@ function startRound() {
   state.score = 0; state.scoreR = 0; resetRS(); GJQ.length = 0; GJLOG[0].length = 0; GJLOG[1].length = 0;
   const first = GAME.round === 1;
   const tP = state.tot, tO = O.tot ?? 100;
-  resetFighters(COURT_X - 1.0, COURT_X + 1.0, first);
+  resetFighters(first ? COURT_X - 2.1 : COURT_X - 1.0, first ? COURT_X + 2.1 : COURT_X + 1.0, first);
+  ENT.on = false;
+  if (first) {
+    GAME.sep = { t: 0, dur: 1.3, f0: COURT_X - 2.1, f1: COURT_X - 1.0, o0: COURT_X + 2.1, o1: COURT_X + 1.0 };
+    const own = ENTRANCES.map(x => x.id); ENT.opp = own[Math.floor(Math.random() * own.length)];
+  }
   if (!first) {                     // between rounds: total stamina comes back only partly
     state.tot = Math.min(100, tP + TOT.roundBack); O.tot = Math.min(100, tO + TOT.roundBack);
     state.st = capOf(state.tot); O.st = capOf(O.tot);
@@ -3251,12 +3340,13 @@ function startRound() {
   REF.x = COURT_X; REF.z = REF_HOME_Z;
   banner(first && GAME.stage ? `${GAME.stage.toLocaleUpperCase(L('tr-TR', 'en'))}<small>${PLAY.codes[0]} ${NM(0)}  vs  ${NM(1)} ${PLAY.codes[1]}</small>` : L(`${GAME.round}. RAUNT`, `ROUND ${GAME.round}`), first ? 1.6 : 0.9);
   const ceremony = first ? [
-    { d: 1.0, pose: 'chunbi', fn: () => { banner('CHARYEOT', 0.8); CER.mode = 'attn'; } },
+    { d: 2.4, pose: 'base', fn: () => { ENT.on = true; ENT.t0 = time; } },
+    { d: 1.0, pose: 'chunbi', fn: () => { ENT.on = false; banner('CHARYEOT', 0.8); CER.mode = 'attn'; } },
     { d: 1.2, pose: 'refBow', fn: () => { banner('KYEONGRYE', 0.9); CER.mode = 'bow'; } },
     { d: 0.5, pose: 'base', fn: () => { CER.mode = 'attn'; } },
   ] : [];
   refPlay([
-    { d: 0.35, to: 'mid', pose: 'base' },
+    { d: first ? 1.3 : 0.35, to: 'mid', pose: 'base' },
     ...ceremony,
     { d: 0.7, pose: 'chunbi', fn: () => { banner('CHUNBI', 0.6); CER.mode = null; } },
     { d: 0.22, pose: 'raise' },
@@ -3488,11 +3578,13 @@ function endMatchCeremony(why, forced) {
     { d: 0.9, pose: 'chunbi', fn: () => { banner('CHARYEOT', 0.8); CER.mode = 'attn'; } },
     { d: 1.2, pose: 'refBow', fn: () => { banner('KYEONGRYE', 0.9); CER.mode = 'bow'; } },
     { d: 0.4, pose: 'base', fn: () => { CER.mode = null; } },
-    { d: 2.6, pose: win === 0 ? 'pointChung' : 'pointHong', snap: 0.08, fn: () => { END.win = win; banner(`${head}<small>${sub}</small>`, 2.6); } },
+    { d: 2.6, pose: win === 0 ? 'pointChung' : 'pointHong', snap: 0.08, fn: () => { END.win = win; END.t0 = time; banner(`${head}<small>${sub}</small>`, 2.6); } },
     { d: 0.3, to: { x: COURT_X, z: REF_HOME_Z }, pose: 'base' },
   ]);
+  END.oppCel = CELEBS[Math.floor(Math.random() * CELEBS.length)].id;
   if (TOUR.on && GAME.mode === 'match') { later(7.2, () => tourAfterMatch(win)); return; }
-  later(7.2, () => showMenu(win === 0 ? 'Maçı kazandın · ' + sub : 'Maçı kaybettin · ' + sub));
+  const got = GAME.mode === 'match' && !SIM.run ? addCoins(win === 0 ? ({ easy: 15, medium: 25, hard: 40 })[GAME.qlv] || 15 : 5) : '';
+  later(7.2, () => showMenu((win === 0 ? 'Maçı kazandın · ' : 'Maçı kaybettin · ') + sub + (got ? ' · ' + got : '')));
 }
 document.querySelectorAll('#menu [data-mode]').forEach(b => b.addEventListener('click', () => startMode(b.dataset.mode, b.dataset.lv)));
 
@@ -3697,7 +3789,7 @@ function openCareer() {
   let h = `<div class="top"><h2>${L('KARİYER', 'CAREER')}</h2>
     <div class="belt"><i style="background:${BELTS[b].c}"></i>${esc(L(BELTS[b].tr, BELTS[b].en))}</div>
     <div class="xp">${C.xp} XP${nb ? ` · ${L('sonraki', 'next')}: ${esc(L(nb.tr, nb.en))} (${nb.xp})` : ''}<u><b style="width:${pct}%"></b></u></div>
-    <div class="sp">${C.sp} ${L('yetenek puanı', 'skill points')}</div></div>
+    <div class="sp">${C.sp} ${L('yetenek puanı', 'skill points')}</div><div class="coin">🪙 ${SHOP.coins}</div></div>
     <p style="margin:0;color:var(--dim);font-size:13px">${L('Galibiyet', 'Wins')} ${C.w} · ${L('Mağlubiyet', 'Losses')} ${C.l} · ${L('Şampiyonluk', 'Titles')} ${C.titles.reduce((a, x) => a + x, 0)}</p>
     <h3>${L('TURNUVALAR', 'EVENTS')}</h3><div class="ev">`;
   TIERS.forEach((t, i) => {
@@ -3749,6 +3841,97 @@ document.getElementById('careerBtn').addEventListener('click', () => {
   openCareer();
 });
 document.getElementById('career').addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('career').classList.remove('open'); showMenu(); } });
+
+// ---------- shop: coins from matches buy skins, celebrations and walk-ons (kept apart from the career, so a reset keeps them) ----------
+const SKINS = [
+  { id: 'base', tr: 'Standart', en: 'Standard', dtr: 'Mavi koruyuculu klasik dobok', den: 'The classic dobok with blue gear', price: 0 },
+  { id: 'guardian', tr: 'Muhafız', en: 'Guardian', dtr: 'Beyaz-mavi yarışma dobok, kırmızı detaylar', den: 'White-and-blue competition dobok with red trim', price: 400, tex: 'skG' },
+  { id: 'master', tr: 'Altın Usta', en: 'Golden Master', dtr: 'Poomsae hocasının altın doboku. Siyah kuşak ister.', den: 'A poomsae master\'s golden dobok. Needs the black belt.', price: 2500, belt: 5, model: 'gold.json' },
+];
+const CELEBS = [
+  { id: 'fists', tr: 'Yumruklar havada', en: 'Fists up', price: 0 },
+  { id: 'flex', tr: 'Kas gösterisi', en: 'Flex', price: 150 },
+  { id: 'sky', tr: 'Gökyüzüne işaret', en: 'Point to the sky', price: 200 },
+  { id: 'salute', tr: 'Kalp ve selam', en: 'Heart and salute', price: 300 },
+];
+const ENTRANCES = [
+  { id: 'bounce', tr: 'Parmak ucunda zıpla', en: 'Bounce on the toes', price: 0 },
+  { id: 'chest', tr: 'Göğüs ve işaret', en: 'Chest pound and point', price: 150 },
+  { id: 'kihap', tr: 'Kihap yumruğu', en: 'Kihap punch', price: 200 },
+  { id: 'loosen', tr: 'Kol çevirme', en: 'Arm circles', price: 250 },
+];
+const SHOP_KEY = 'tkd-shop-v1';
+const newShop = () => ({ coins: 0, owned: ['base', 'fists', 'bounce'], skin: 'base', cel: 'fists', ent: 'bounce' });
+let SHOP = (() => { try { return Object.assign(newShop(), JSON.parse(localStorage.getItem(SHOP_KEY)) || {}); } catch { return newShop(); } })();
+const saveShop = () => { try { localStorage.setItem(SHOP_KEY, JSON.stringify(SHOP)); } catch {} showCoins(); };
+const showCoins = () => { const el = document.getElementById('coinTxt'); if (el) el.textContent = '🪙 ' + SHOP.coins; };
+function addCoins(n) { if (!n || SIM.run) return ''; SHOP.coins += n; saveShop(); return `+${n} 🪙`; }
+showCoins();
+// skins swap the player's mesh and textures on the same skeleton, so every kick and pose stays as it is
+const SKIN_CACHE = {};
+let BASE_LOOK = null;
+const texLoad = (u, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load(u, (t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
+async function applySkin(id) {
+  if (!P1.mesh) return;
+  if (!BASE_LOOK) BASE_LOOK = { geo: P1.mesh.geometry, mat: P1.mesh.material };
+  const S = SKINS.find(x => x.id === id) || SKINS[0];
+  let look = BASE_LOOK;
+  if (S.id !== 'base') {
+    SKIN_CACHE[id] = SKIN_CACHE[id] || (async () => {
+      const mat = BASE_LOOK.mat.clone();
+      let geo = BASE_LOOK.geo;
+      if (S.model) {
+        const g = await fetchModel(S.model);
+        g.scene.traverse(o => { if (o.isSkinnedMesh) { geo = o.geometry; mat.map = o.material.map; mat.normalMap = o.material.normalMap; mat.roughnessMap = o.material.roughnessMap; } });
+      } else {
+        const [m, mr, n] = await Promise.all([texLoad(S.tex + '0.jpg', true), texLoad(S.tex + '1.jpg'), texLoad(S.tex + '2.jpg')]);
+        mat.map = m; mat.roughnessMap = mr; mat.normalMap = n;
+      }
+      mat.metalnessMap = null; mat.needsUpdate = true;
+      return { geo, mat };
+    })();
+    try { look = await SKIN_CACHE[id]; } catch (e) { console.warn('skin', e); delete SKIN_CACHE[id]; return; }
+  }
+  if (SHOP.skin !== id) return;           // another one was picked while this was loading
+  P1.mesh.geometry = look.geo; P1.mesh.material = look.mat;
+}
+function openShop() {
+  const belt = beltOf(CAREER.xp);
+  const card = (it, kind, img) => {
+    const own = SHOP.owned.includes(it.id), eq = SHOP[kind] === it.id;
+    const beltOk = it.belt == null || belt >= it.belt, can = !own && beltOk && SHOP.coins >= it.price;
+    const btn = eq ? `<button disabled>✓ ${L('Kuşanıldı', 'Equipped')}</button>`
+      : own ? `<button data-eq="${kind}:${it.id}">${L('Kuşan', 'Equip')}</button>`
+      : !beltOk ? `<button disabled>🔒 ${esc(L(BELTS[it.belt].tr, BELTS[it.belt].en))} · ${it.price} 🪙</button>`
+      : `<button data-buy="${kind}:${it.id}" ${can ? '' : 'disabled'}>${L('Satın al', 'Buy')} · ${it.price} 🪙</button>`;
+    return `<div class="it${eq ? ' eq' : ''}">${img ? `<img src="shop_${it.id}.jpg" alt="">` : ''}<h4>${esc(L(it.tr, it.en))}</h4>${it.dtr ? `<p>${esc(L(it.dtr, it.den))}</p>` : ''}${btn}</div>`;
+  };
+  let h = `<div class="top"><h2>${L('DÜKKAN', 'SHOP')}</h2><div class="coin">🪙 ${SHOP.coins}</div></div>
+    <p style="margin:0;color:var(--dim);font-size:13px">${L('Jetonlar maçlardan gelir: hızlı maç, turnuva ve kariyer. Kariyer turnuvaları en çok kazandırır.', 'Coins come from matches: quick matches, tournaments and the career. Career events pay the most.')}</p>
+    <h3>${L('SKINLER', 'SKINS')}</h3><div class="items">${SKINS.map(x => card(x, 'skin', true)).join('')}</div>
+    <h3>${L('SEVİNÇLER', 'CELEBRATIONS')}</h3><div class="items">${CELEBS.map(x => card(x, 'cel')).join('')}</div>
+    <h3>${L('SAHA GİRİŞİ', 'WALK-ONS')}</h3><div class="items">${ENTRANCES.map(x => card(x, 'ent')).join('')}</div>
+    <div class="foot"><button id="shopBack" class="k"><b>${L('Menü', 'Menu')}</b></button></div>`;
+  const el = document.getElementById('shopCard'); el.innerHTML = h;
+  document.getElementById('shop').classList.add('open');
+  const LIST = { skin: SKINS, cel: CELEBS, ent: ENTRANCES };
+  el.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
+    const [kind, id] = b.dataset.buy.split(':'), it = LIST[kind].find(x => x.id === id);
+    if (SHOP.owned.includes(id) || SHOP.coins < it.price || (it.belt != null && beltOf(CAREER.xp) < it.belt)) return;
+    SHOP.coins -= it.price; SHOP.owned.push(id); SHOP[kind] = id; saveShop();
+    if (kind === 'skin') applySkin(id);
+    openShop();
+  }));
+  el.querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => {
+    const [kind, id] = b.dataset.eq.split(':'); SHOP[kind] = id; saveShop();
+    if (kind === 'skin') applySkin(id);
+    openShop();
+  }));
+  document.getElementById('shopBack').addEventListener('click', () => { document.getElementById('shop').classList.remove('open'); showMenu(); });
+  setTimeout(() => (el.querySelector('[data-buy]:not([disabled])') || document.getElementById('shopBack')).focus(), 0);
+}
+document.getElementById('shopBtn').addEventListener('click', openShop);
+document.getElementById('shop').addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('shop').classList.remove('open'); showMenu(); } });
 
 // ---------- tournament: 8 fighters, single elimination; the hard opponent is seeded into the other half ----------
 const TOUR = { on: false, P: [], rounds: [], res: [], over: false, champ: null, career: null };
@@ -3824,8 +4007,10 @@ function careerReward(won, r) {
   if (TOUR.over && TOUR.champ === 0) { xp += 50 * (t + 1); sp += 2; CAREER.titles[t]++; }
   else if (r === 2 && !won) { xp += 20 * (t + 1); sp += 1; }       // lost the final
   CAREER.xp += xp; CAREER.sp += sp; TOUR.gain.xp += xp; TOUR.gain.sp += sp; saveCareer();
+  let c = won ? 25 + 15 * t : 10;
+  if (TOUR.over && TOUR.champ === 0) c += 100 * (t + 1); else if (r === 2 && !won) c += 40 * (t + 1);
   const b1 = beltOf(CAREER.xp);
-  return `+${xp} XP` + (sp ? ` · +${sp} ${L('puan (yetenek)', 'skill point' + (sp > 1 ? 's' : ''))}` : '') +
+  return `+${xp} XP · ${addCoins(c)}` + (sp ? ` · +${sp} ${L('puan (yetenek)', 'skill point' + (sp > 1 ? 's' : ''))}` : '') +
     (b1 > b0 ? ` · ${L('Yeni kuşak', 'New belt')}: ${L(BELTS[b1].tr, BELTS[b1].en)}!` : '');
 }
 function tourAfterMatch(win) {
@@ -3840,6 +4025,7 @@ function tourAfterMatch(win) {
     note = `${['Çeyrek finalde', 'Yarı finalde', 'Finalde'][r]} elendin. Şampiyon: ${TOUR.P[TOUR.champ].code} ${TOUR.P[TOUR.champ].name}`;
   } else note = TOUR.over ? 'ŞAMPİYONSUN!' : `${STAGES[r]} geçildi. Sıradaki: ${STAGES[r + 1]}`;
   if (TOUR.career != null) note += ' · ' + careerReward(youWon, r);
+  else if (youWon) note += ' · ' + addCoins(20 + (TOUR.over && TOUR.champ === 0 ? 80 : 0));
   GAME.mode = 'menu'; GAME.paused = true;
   showBracket(note);
 }
@@ -3863,7 +4049,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
