@@ -120,6 +120,7 @@ body.needTap #tapStart{display:grid}
 #replay .flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .25s}
 #replay button{position:absolute;right:14px;bottom:calc(9vh + 10px);pointer-events:auto;min-height:40px;padding:6px 16px}
 body.replay #touch,body.replay #banner,body.replay #pop,body.replay #last{visibility:hidden}
+#menu button[disabled]{opacity:.45;cursor:default;pointer-events:none}
 #lobby .card{width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:10px}
 #lobby .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#lobby input{font:700 22px "Barlow Condensed",sans-serif;letter-spacing:6px;text-transform:uppercase;width:120px;text-align:center}
 #lobby .code{font:700 44px "Barlow Condensed",sans-serif;letter-spacing:10px;color:#ffd23f}#lobby .st{color:var(--dim);font-size:14px;min-height:20px}
@@ -238,7 +239,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <button id="careerBtn" class="k"><b>Kariyer</b><i>kuşak al · yetenek ağacı · dört kademe turnuva</i></button>
   <button id="shopBtn"><b>Dükkan <span class="coin" id="coinTxt"></span></b><i>skin · sevinç · saha girişi</i></button>
   <button id="couchBtn"><b>2 Oyuncu</b><i>aynı ekranda karşılıklı</i></button>
-  <button id="onlineBtn"><b>Çevrimiçi</b><i>oda kur ya da koda katıl</i></button>
+  <button id="onlineBtn" disabled><b>Çevrimiçi</b><i>çok yakında</i></button>
   <button data-mode="tour"><b>Turnuva</b><i>8 sporcu · çeyrek final, yarı final, final</i></button>
   <div class="lbl">Hızlı maç · 3 raunttan 2 · <span id="rdLen">1 dk</span></div>
   <div class="row3"><button data-mode="match" data-lv="easy"><b>Kolay</b></button><button data-mode="match" data-lv="medium"><b>Orta</b></button><button data-mode="match" data-lv="hard"><b>Zor</b></button></div>
@@ -405,7 +406,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['2 Oyuncu', '2 Players'], ['aynı ekranda karşılıklı', 'head to head on one screen'], ['Çevrimiçi', 'Online'], ['oda kur ya da koda katıl', 'host a room or join with a code'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Kalk!', 'Get up!'], ['2 Oyuncu', '2 Players'], ['aynı ekranda karşılıklı', 'head to head on one screen'], ['Çevrimiçi', 'Online'], ['oda kur ya da koda katıl', 'host a room or join with a code'], ['çok yakında', 'coming soon'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
     // match flow
@@ -3247,9 +3248,9 @@ function renderLobby() {
   $('lbLeave')?.addEventListener('click', async () => { await NET.leave(); NET.status = ''; if (SET.replayWas != null) { SET.replay = SET.replayWas; SET.replayWas = null; } renderLobby(); });
   $('lbClose')?.addEventListener('click', () => { document.getElementById('lobby').classList.remove('open'); showMenu(); });
 }
-document.getElementById('onlineBtn').addEventListener('click', openLobby);
+document.getElementById('onlineBtn').addEventListener('click', () => { if (!document.getElementById('onlineBtn').disabled) openLobby(); });   // online is switched off for now
 document.getElementById('couchBtn').addEventListener('click', () => { COUCH.on = true; startMode('pvp'); say(L('2 oyuncu · Mavi: WASD + F G H, T yumruk, Q blok · Kırmızı: oklar + K L ; (ya da Numpad 1 2 3), J yumruk, Sağ Shift blok · ya da iki gamepad', '2 players · Blue: WASD + F G H, T punch, Q block · Red: arrows + K L ; (or Numpad 1 2 3), J punch, Right Shift block · or two gamepads')); });
-{ const q = new URLSearchParams(location.search).get('oda'); if (q) setTimeout(() => { openLobby(); NET.open(q, false); }, 400); }
+{ const q = new URLSearchParams(location.search).get('oda'); if (q && !document.getElementById('onlineBtn').disabled) setTimeout(() => { openLobby(); NET.open(q, false); }, 400); }
 
 // ---------- replays: a rolling 4 s recording of both fighters and the referee; every scoring moment is cut into a clip ----------
 // (game time, so hit-stop and slow motion are in it). Played back in slow motion from cinematic angles.
@@ -4430,7 +4431,13 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
   let graceT = null;
   const physical = () => { let n = 0; for (const set of fingers.values()) n += set.size; return n; };
   const releaseGroup = () => { graceT = null; for (const k of logical) send('keyup', k); logical.clear(); T.querySelectorAll('.tact button.on').forEach(b => b.classList.remove('on')); };
-  const kickDown = (k, btn) => { if (graceT) { clearTimeout(graceT); graceT = null; } if (!logical.has(k)) { logical.add(k); send('keydown', k); } btn.classList.add('on'); };
+  // a different kick button inside the grace window joins the combo; the SAME button tapped again is a new kick:
+  // the one waiting goes out now and this tap starts fresh (so a technique can be thrown again and again)
+  const kickDown = (k, btn) => {
+    if (graceT) { clearTimeout(graceT); graceT = null; if (logical.has(k)) releaseGroup(); }
+    if (!logical.has(k)) { logical.add(k); send('keydown', k); }
+    btn.classList.add('on');
+  };
   // knocked down and counted: the grace window would merge fast taps into one long press, so here every tap anywhere is a press
   const mashing = () => GAME.phase === 'count' && COUNT && COUNT.who === 0 && !COUNT.rec;
   const mashTap = (e) => { if (!mashing()) return false; e.preventDefault(); releaseGroup(); mashPress(); if (navigator.vibrate) navigator.vibrate(6); return true; };
