@@ -354,8 +354,9 @@ const flagImg = (c) => flagSrc(c) ? `<img class="flag" src="${flagSrc(c)}" alt="
 
 // ---------- renderer / scene ----------
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// the post chain renders into its own multisampled target, so the canvas itself only needs AA when the post chain is off
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: (() => { try { const q = JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; return q.quality === 'low' || q.post === false; } catch { return false; } })(), powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 // ---------- settings (kept in localStorage) ----------
@@ -538,8 +539,9 @@ const POST = (() => {
       }`,
   });
   comp.addPass(grade);
+  { const bs = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bs(Math.max(2, w / 2), Math.max(2, h / 2)); }   // the glow is soft anyway: work at half size
   const api = { on: true, comp, bloom,
-    setSize(w, h) { comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); },
+    setSize(w, h) { comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(w, h); },
     render() { if (api.on && SET.post) comp.render(); else renderer.render(scene, camera); } };
   return api;
 })();
@@ -2636,7 +2638,11 @@ function checkHit(kickName, dt, pose, look) {
 // ---------- camera framing (2.5D side view) ----------
 function frame(dt) {
   const w = innerWidth, h = innerHeight;
-  if (w !== frame.w || h !== frame.h) { frame.w = w; frame.h = h; renderer.setSize(w, h, false); POST.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  const pr = targetPR(w, h);
+  if (w !== frame.w || h !== frame.h || Math.abs(pr - frame.pr) > 0.005) {
+    frame.w = w; frame.h = h; frame.pr = pr;
+    renderer.setPixelRatio(pr); renderer.setSize(w, h, false); POST.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
   if (controls.enabled || ED.on) { if (controls.enabled) controls.update(); return; }
   const mid = (fighter.position.x + opp.position.x) / 2;
   const portrait = w / h < 1;
@@ -2654,26 +2660,34 @@ function frame(dt) {
   camera.lookAt(controls.target);
 }
 
-// ---------- adaptive quality: if frames take too long, drop resolution and then shadow softness ----------
-const AQ = { t0: 0, n: 0, lvl: 0 };
-function setQuality(lvl) {
-  if (lvl >= 1) renderer.setPixelRatio(1); else renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  if (lvl >= 2 && key.shadow.mapSize.x > 512) { key.shadow.mapSize.set(512, 512); key.shadow.map && key.shadow.map.dispose(); key.shadow.map = null; }
-  if (lvl >= 2) renderer.setPixelRatio(0.85);
-  AQ.lvl = lvl; POST.on = lvl < 2; frame.w = 0;
+// ---------- resolution: a pixel budget instead of a fixed pixel ratio, so full screen on a big monitor costs about
+// what a 1080p window does; in 'auto' the scale also follows the measured frame time, down and back up ----------
+const AQ = { lvl: 0, scale: 1, win: 0, n: 0, best: 1 / 60, good: 0, cool: 0, last: 0 };
+const PIX = [2.4e6, 1.6e6, 1.0e6];            // pixels per frame for high / mid / low (1080p = 2.07 M)
+function targetPR(w, h) {
+  const cap = Math.min(devicePixelRatio || 1, 1.5);
+  const fit = Math.sqrt(PIX[Math.min(AQ.lvl, 2)] / Math.max(1, w * h));
+  return Math.max(0.35, Math.min(cap, fit) * AQ.scale);
 }
-function autoQuality(now) {
-  if (SET.quality !== 'auto') return;
-  if (!AQ.t0) { AQ.t0 = now; AQ.n = 0; return; }
-  AQ.n++;
-  if (now - AQ.t0 < 2) return;
-  const fps = AQ.n / (now - AQ.t0); AQ.t0 = now; AQ.n = 0;
-  if (fps < 50 && AQ.lvl < 2) {
-    AQ.lvl++;
-    if (AQ.lvl === 1) renderer.setPixelRatio(1);
-    if (AQ.lvl === 2) { POST.on = false; renderer.setPixelRatio(0.85); key.shadow.mapSize.set(512, 512); key.shadow.map && key.shadow.map.dispose(); key.shadow.map = null; }
-    frame.w = 0;       // force a resize with the new pixel ratio
+function setQuality(lvl) {
+  if (lvl >= 2 && key.shadow.mapSize.x > 512) { key.shadow.mapSize.set(512, 512); key.shadow.map && key.shadow.map.dispose(); key.shadow.map = null; }
+  AQ.lvl = lvl; AQ.scale = 1; POST.on = lvl < 2; frame.w = 0;
+}
+function autoQuality() {
+  const now = performance.now() / 1000, dt = now - (AQ.last || now); AQ.last = now;
+  if (SET.quality !== 'auto' || dt <= 0 || dt > 0.25 || document.hidden) return;   // paused, hidden or a hitch: no verdict
+  AQ.win += dt; AQ.n++;
+  if (AQ.win < 0.75) return;
+  const avg = AQ.win / AQ.n; AQ.win = 0; AQ.n = 0;
+  AQ.best = Math.min(AQ.best * 1.002, avg);        // the display's own frame time, found from the smoothest stretches
+  AQ.cool = Math.max(0, AQ.cool - 0.75);
+  if (avg > AQ.best * 1.18 && !AQ.cool) {          // missing frames: render fewer pixels
+    if (AQ.scale > 0.56) AQ.scale = Math.max(0.55, AQ.scale * 0.85);
+    else if (AQ.lvl < 2) setQuality(AQ.lvl + 1);
+    AQ.good = 0; AQ.cool = 1.5; return;
   }
+  if (avg < AQ.best * 1.06) { if ((AQ.good += 0.75) >= 4 && AQ.scale < 1) { AQ.scale = Math.min(1, AQ.scale * 1.07); AQ.good = 0; AQ.cool = 1.5; } }
+  else AQ.good = 0;
 }
 // ---------- replays: a rolling 4 s recording of both fighters and the referee; every scoring moment is cut into a clip ----------
 // (game time, so hit-stop and slow motion are in it). Played back in slow motion from cinematic angles.
@@ -2798,7 +2812,7 @@ function loop() {
   if (GAME.paused && GAME.mode !== 'menu') { frame(dt); POST.render(); requestAnimationFrame(loop); return; }   // paused match: frozen
   if (HL.play) { hlStep(dt); POST.render(); requestAnimationFrame(loop); return; }
   tick(dt);
-  autoQuality(clock.elapsedTime);
+  autoQuality();
   frame(first ? 0 : dt); first = false;
   POST.render();
   requestAnimationFrame(loop);
