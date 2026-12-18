@@ -32,5 +32,311 @@
 "f": "crowd_ooh_long.mp3",
 "s": ""
 }
+],
+"pad_block": [
+{
+"f": "pad_block_1.mp3",
+"s": ""
+},
+{
+"f": "pad_block_2.mp3",
+"s": ""
+},
+{
+"f": "pad_block_3.mp3",
+"s": ""
+},
+{
+"f": "pad_block_4.mp3",
+"s": ""
+}
+],
+"pad_hit": [
+{
+"f": "pad_hit_1.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_10.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_11.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_12.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_2.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_3.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_4.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_5.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_6.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_7.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_8.mp3",
+"s": ""
+},
+{
+"f": "pad_hit_9.mp3",
+"s": ""
+}
+],
+"pad_weak": [
+{
+"f": "pad_weak_1.mp3",
+"s": ""
+},
+{
+"f": "pad_weak_2.mp3",
+"s": ""
+},
+{
+"f": "pad_weak_3.mp3",
+"s": ""
+},
+{
+"f": "pad_weak_4.mp3",
+"s": ""
+}
+],
+"ref_ahop": [
+{
+"f": "ref_ahop_1.mp3",
+"s": ""
+}
+],
+"ref_charyeot": [
+{
+"f": "ref_charyeot_1.mp3",
+"s": ""
+},
+{
+"f": "ref_charyeot_2.mp3",
+"s": ""
+},
+{
+"f": "ref_charyeot_3.mp3",
+"s": ""
+}
+],
+"ref_chunbi": [
+{
+"f": "ref_chunbi_1.mp3",
+"s": ""
+},
+{
+"f": "ref_chunbi_2.mp3",
+"s": ""
+},
+{
+"f": "ref_chunbi_3.mp3",
+"s": ""
+}
+],
+"ref_chung": [
+{
+"f": "ref_chung_1.mp3",
+"s": ""
+},
+{
+"f": "ref_chung_2.mp3",
+"s": ""
+},
+{
+"f": "ref_chung_3.mp3",
+"s": ""
+}
+],
+"ref_chung_seung": [
+{
+"f": "ref_chung_seung_1.mp3",
+"s": ""
+},
+{
+"f": "ref_chung_seung_2.mp3",
+"s": ""
+}
+],
+"ref_daseot": [
+{
+"f": "ref_daseot_1.mp3",
+"s": ""
+}
+],
+"ref_dul": [
+{
+"f": "ref_dul_1.mp3",
+"s": ""
+}
+],
+"ref_gamjeom": [
+{
+"f": "ref_gamjeom_1.mp3",
+"s": ""
+},
+{
+"f": "ref_gamjeom_2.mp3",
+"s": ""
+},
+{
+"f": "ref_gamjeom_3.mp3",
+"s": ""
+}
+],
+"ref_hana": [
+{
+"f": "ref_hana_1.mp3",
+"s": ""
+}
+],
+"ref_hong": [
+{
+"f": "ref_hong_1.mp3",
+"s": ""
+},
+{
+"f": "ref_hong_2.mp3",
+"s": ""
+},
+{
+"f": "ref_hong_3.mp3",
+"s": ""
+}
+],
+"ref_hong_seung": [
+{
+"f": "ref_hong_seung_1.mp3",
+"s": ""
+},
+{
+"f": "ref_hong_seung_2.mp3",
+"s": ""
+}
+],
+"ref_ilgop": [
+{
+"f": "ref_ilgop_1.mp3",
+"s": ""
+}
+],
+"ref_kalyeo": [
+{
+"f": "ref_kalyeo_1.mp3",
+"s": ""
+},
+{
+"f": "ref_kalyeo_2.mp3",
+"s": ""
+},
+{
+"f": "ref_kalyeo_3.mp3",
+"s": ""
+}
+],
+"ref_keuman": [
+{
+"f": "ref_keuman_1.mp3",
+"s": ""
+},
+{
+"f": "ref_keuman_2.mp3",
+"s": ""
+},
+{
+"f": "ref_keuman_3.mp3",
+"s": ""
+}
+],
+"ref_kyeongrye": [
+{
+"f": "ref_kyeongrye_1.mp3",
+"s": ""
+},
+{
+"f": "ref_kyeongrye_2.mp3",
+"s": ""
+},
+{
+"f": "ref_kyeongrye_3.mp3",
+"s": ""
+}
+],
+"ref_kyesok": [
+{
+"f": "ref_kyesok_1.mp3",
+"s": ""
+},
+{
+"f": "ref_kyesok_2.mp3",
+"s": ""
+},
+{
+"f": "ref_kyesok_3.mp3",
+"s": ""
+}
+],
+"ref_net": [
+{
+"f": "ref_net_1.mp3",
+"s": ""
+}
+],
+"ref_set": [
+{
+"f": "ref_set_1.mp3",
+"s": ""
+}
+],
+"ref_sijak": [
+{
+"f": "ref_sijak_1.mp3",
+"s": ""
+},
+{
+"f": "ref_sijak_2.mp3",
+"s": ""
+},
+{
+"f": "ref_sijak_3.mp3",
+"s": ""
+}
+],
+"ref_yeodeol": [
+{
+"f": "ref_yeodeol_1.mp3",
+"s": ""
+}
+],
+"ref_yeol": [
+{
+"f": "ref_yeol_1.mp3",
+"s": ""
+}
+],
+"ref_yeoseot": [
+{
+"f": "ref_yeoseot_1.mp3",
+"s": ""
+}
 ]
 }
