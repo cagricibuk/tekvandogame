@@ -2701,7 +2701,7 @@ function autoQuality() {
 // excitement level: big kicks, knock-downs, close scores and the last seconds raise it, and it settles back by itself.
 const SND = (() => {
   let ctx = null, M = null, bus = {}, man = {}, buf = {}, noise = null, bedF = null, bedG = null;
-  const S = { exc: 0.2, bed: null, bedAt: 0, bedI: 0, last: {}, kick: [null, null], spk: ['', ''], fw: [null, null], fv: [0, 0], cool: [0, 0] };
+  const S = { busy: [0, 0], ko: [0, 0], tired: [0, 0], exc: 0.2, bed: null, bedAt: 0, bedI: 0, last: {}, kick: [null, null], spk: ['', ''], fw: [null, null], fv: [0, 0], cool: [0, 0] };
   const now = () => ctx.currentTime;
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -2713,8 +2713,14 @@ const SND = (() => {
     { // the referee and the fighters were recorded in small rooms: a short hall tail puts them in the arena
       const len = Math.floor(ctx.sampleRate * 1.3), ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 600 ? i / 600 : 1); }
-      const cv = ctx.createConvolver(); cv.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.22;
-      bus.ref.connect(cv); bus.voice.connect(cv); cv.connect(wet); wet.connect(bus.master);
+      const cv = ctx.createConvolver(); cv.buffer = ir; cv.connect(bus.master);
+      const sendR = ctx.createGain(); sendR.gain.value = 0.55; const sendV = ctx.createGain(); sendV.gain.value = 0.16;
+      // the referee stands across the mat, inside the crowd noise: a duller, quieter direct sound and more hall
+      bus.refIn = ctx.createGain(); bus.refPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+      const refLP = ctx.createBiquadFilter(); refLP.type = 'lowpass'; refLP.frequency.value = 4200;
+      const refDry = ctx.createGain(); refDry.gain.value = 0.62;
+      bus.refIn.connect(refLP); refLP.connect(refDry); refDry.connect(bus.refPan); bus.refPan.connect(bus.ref);
+      refLP.connect(sendR); sendR.connect(cv); bus.voice.connect(sendV); sendV.connect(cv);
     }
     bedF = ctx.createBiquadFilter(); bedF.type = 'lowpass'; bedF.frequency.value = 2000; bedG = ctx.createGain(); bedG.gain.value = 0;
     bedG.connect(bedF); bedF.connect(bus.crowd);
@@ -2791,19 +2797,25 @@ const SND = (() => {
     if (!ok()) return;
     const k = name + ':' + Math.round(now() * 2);
     if (S.last[name] && now() - S.last[name] < 0.9) return;                   // the same reaction doesn't stack on itself
-    S.last[name] = now(); play(take(name), bus.crowd, { gain, at, var: 0.05 });
+    S.last[name] = now(); if (S.log) S.log.push([+now().toFixed(2), 'crowd', name]); play(take(name), bus.crowd, { gain, at, var: 0.05 });
   }
   function excite(x) { S.exc = Math.min(1, S.exc + x); }
   // --- voices ---
-  function voice(who, name, gain = 1) {
-    if (!ok()) return; const b = take(name, S.spk[who]) || take(name);
-    if (b) play(b, bus.voice, { gain, pan: pan(who) * 0.6, var: 0.03 });
+  function voice(who, names, gain = 1, force = false) {
+    if (!ok() || !S.spk[who]) return false;
+    if (!force && now() < (S.busy[who] || 0)) return false;            // one voice per fighter at a time
+    for (const n of [].concat(names)) {
+      const b = take(n, S.spk[who]); if (!b) continue;
+      play(b, bus.voice, { gain, pan: pan(who) * 0.6, var: 0.03 }); S.busy[who] = now() + b.duration * 0.8; if (S.log) S.log.push([+now().toFixed(2), 'voice' + who, n]); return true;
+    }
+    return false;
   }
   let refQ = Promise.resolve();
   function ref(words) {                     // referee calls, one after another
     if (!ok()) return;
     let t = 0;
-    for (const w of words) { const b = take('ref_' + w); if (!b) continue; play(b, bus.ref, { at: t, var: 0.01, gain: 1.1 }); t += b.duration * 0.92; }
+    if (bus.refPan.pan && RF.root) bus.refPan.pan.value = clamp((RF.root.position.x - controls.target.x) * 0.3, -0.6, 0.6);
+    for (const w of words) { const b = take('ref_' + w); if (!b) continue; play(b, bus.refIn, { at: t, var: 0.01, gain: 1.1 }); t += b.duration * 0.92; }
   }
   const CALLS = { CHARYEOT: 'charyeot', KYEONGRYE: 'kyeongrye', CHUNBI: 'chunbi', SIJAK: 'sijak', 'KAL-YEO': 'kalyeo', 'KYE-SOK': 'kyesok', KEUMAN: 'keuman',
     HANA: 'hana', DUL: 'dul', SET: 'set', NET: 'net', DASEOT: 'daseot', YEOSEOT: 'yeoseot', ILGOP: 'ilgop', YEODEOL: 'yeodeol', AHOP: 'ahop', YEOL: 'yeol' };
@@ -2837,12 +2849,16 @@ const SND = (() => {
     // kicks starting: a kihap now and then (most of the turning kicks)
     for (const who of [0, 1]) {
       const k = who ? O.kick : state.kick;
-      if (k && k !== S.kick[who]) {
-        const K = KICKS[k], strong = K.turn || K.fall;
-        if (!K.punch && Math.random() < (strong ? 0.85 : 0.5)) voice(who, strong ? 'kihap_strong' : 'kihap_short', 0.9);
-        else if (K.punch && Math.random() < 0.4) voice(who, 'effort', 0.8);
+      if (k && k !== S.kick[who]) {           // dollyo / bandae family: the long kihap; other kicks: short; punches and pushes: effort
+        const strong = /dollyo|bandae|tornado|makas/.test(k), punch = /jireugi|mireo/.test(k);
+        if (punch) { if (Math.random() < 0.55) voice(who, 'effort', 0.8); }
+        else if (Math.random() < (strong ? 0.85 : 0.6)) voice(who, strong ? ['kihap_strong', 'kihap_short'] : ['kihap_short', 'effort'], 0.9);
       }
       S.kick[who] = k;
+    }
+    for (const who of [0, 1]) {               // out of breath
+      const st = who ? O.st : state.st;
+      if (st != null && st < 22 && GAME.phase === 'fight' && now() > S.tired[who]) { if (voice(who, 'tired', 0.75)) S.tired[who] = now() + 6 + Math.random() * 3; }
     }
     // whooshes from the speed of the fastest foot or fist
     for (const who of [0, 1]) {
@@ -2864,20 +2880,21 @@ const SND = (() => {
     buzzer: () => { if (!ok()) return; const t = now(); for (const f of [196, 207]) tone(bus.sfx, t, 1.0, f, f * 0.98, 0.12, 'sawtooth'); react('cheer_small', 0.7, 0.4); },
     score: (side, pts, cat) => {
       if (!ok()) return; beep(pts);
-      voice(side ? 0 : 1, pts >= 3 ? 'hit_hard' : 'hit', 0.85);
+      voice(side ? 0 : 1, 'hit', 0.85, true);
+      if (pts >= 3 && Math.random() < 0.7) setTimeout(() => { if (now() - S.ko[side] > 0.6) voice(side, 'kihap_hit', 1, true); }, 70);
+      // the stands go up only for the turning kicks (4 and 6): every 2-pointer cheering got tiring
       const home = TOUR.career != null && side === 0 ? 1.15 : 1;
       if (pts >= 4) { react('cheer_big', 0.95 * home); excite(0.35); }
-      else if (pts >= 2) { if (pts === 3 || Math.random() < 0.7) react('cheer_small', (pts === 3 ? 0.9 : 0.65) * home); excite(0.12 * pts); }
-      else excite(0.04);
+      else excite(0.05 * pts);
     },
-    down: (who) => { if (!ok()) return; react('crowd_ooh_long', 1); excite(0.4); voice(who, 'fall'); },
-    crit: (who) => { if (!ok()) return; react('crowd_ooh', 1); excite(0.3); voice(who, 'hit_hard'); },
+    down: (who) => { if (!ok()) return; react('crowd_ooh_long', 1); excite(0.4); voice(who, ['fall', 'hit'], 1, true); S.ko[1 - who] = now(); voice(1 - who, ['kihap_ko', 'kihap_hit'], 1, true); },
+    crit: (who) => { if (!ok()) return; react('crowd_ooh', 1); excite(0.3); voice(who, 'hit', 1, true); S.ko[1 - who] = now(); voice(1 - who, ['kihap_ko', 'kihap_hit'], 1, true); },
     ko: () => { if (!ok()) return; react('cheer_big', 1.1); S.exc = 1; },
     winner: (win) => { if (!ok()) return; react('cheer_big', 1); excite(0.4); later(0.9, () => voice(win, 'win')); },
-    speakers: () => {                        // a different recorded voice for each fighter, when there are several
-      const all = [...new Set(Object.keys(man).filter(k => /^kihap|^hit|^fall|^win|^effort|^tired/.test(k)).flatMap(k => man[k].map(v => v.s)))];
-      const a = all[Math.floor(Math.random() * all.length)] || '', rest = all.filter(x => x !== a);
-      S.spk = [a, rest.length ? rest[Math.floor(Math.random() * rest.length)] : a];
+    speakers: () => {                        // the player has Çağrı's voice; the opponent gets someone else's, or stays quiet
+      const all = [...new Set(Object.keys(man).filter(k => /^(kihap|hit$|fall|win|effort|tired)/.test(k)).flatMap(k => man[k].map(v => v.s)))].filter(Boolean);
+      const me = all.includes('cagri') ? 'cagri' : '', rest = all.filter(x => x !== me);
+      S.spk = [me, rest.length ? rest[Math.floor(Math.random() * rest.length)] : ''];
     },
     state: S,
     _tap: () => { const d = ctx.createMediaStreamDestination(); M.connect(d); return d.stream; },   // tests record the mix

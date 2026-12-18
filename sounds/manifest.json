@@ -33,6 +33,84 @@
 "s": ""
 }
 ],
+"effort": [
+{
+"f": "effort_cagri1.mp3",
+"s": "cagri"
+},
+{
+"f": "effort_cagri2.mp3",
+"s": "cagri"
+},
+{
+"f": "effort_cagri3.mp3",
+"s": "cagri"
+},
+{
+"f": "effort_cagri4.mp3",
+"s": "cagri"
+}
+],
+"fall": [
+{
+"f": "fall_cagri1.mp3",
+"s": "cagri"
+},
+{
+"f": "fall_cagri2.mp3",
+"s": "cagri"
+},
+{
+"f": "fall_cagri3.mp3",
+"s": "cagri"
+}
+],
+"hit": [
+{
+"f": "hit_cagri1.mp3",
+"s": "cagri"
+},
+{
+"f": "hit_cagri2.mp3",
+"s": "cagri"
+},
+{
+"f": "hit_cagri3.mp3",
+"s": "cagri"
+},
+{
+"f": "hit_cagri4.mp3",
+"s": "cagri"
+}
+],
+"kihap_hit": [
+{
+"f": "kihap_hit_cagri1.mp3",
+"s": "cagri"
+}
+],
+"kihap_ko": [
+{
+"f": "kihap_ko_cagri1.mp3",
+"s": "cagri"
+}
+],
+"kihap_short": [
+{
+"f": "kihap_short_cagri1.mp3",
+"s": "cagri"
+},
+{
+"f": "kihap_short_cagri2.mp3",
+"s": "cagri"
+}
+],
+"kihap_strong": [
+{
+"f": "kihap_strong_cagri1.mp3",
+"s": "cagri"
+}
+],
 "pad_block": [
 {
 "f": "pad_block_1.mp3",
@@ -337,6 +415,16 @@
 {
 "f": "ref_yeoseot_1.mp3",
 "s": ""
+}
+],
+"tired": [
+{
+"f": "tired_cagri1.mp3",
+"s": "cagri"
+},
+{
+"f": "tired_cagri2.mp3",
+"s": "cagri"
 }
 ]
 }
