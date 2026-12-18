@@ -1,0 +1,36 @@
+{
+"cheer_big": [
+{
+"f": "cheer_big.mp3",
+"s": ""
+}
+],
+"cheer_small": [
+{
+"f": "cheer_small.mp3",
+"s": ""
+}
+],
+"crowd_bed": [
+{
+"f": "crowd_bed_1.mp3",
+"s": ""
+},
+{
+"f": "crowd_bed_2.mp3",
+"s": ""
+}
+],
+"crowd_ooh": [
+{
+"f": "crowd_ooh.mp3",
+"s": ""
+}
+],
+"crowd_ooh_long": [
+{
+"f": "crowd_ooh_long.mp3",
+"s": ""
+}
+]
+}

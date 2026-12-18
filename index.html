@@ -97,6 +97,7 @@ body.needTap #tapStart{display:grid}
 .ovl label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
 .ovl input,.ovl select{font:16px Barlow;background:#0f141d;color:var(--ink);border:1px solid #2c3547;border-radius:8px;padding:8px 10px;min-height:44px}
 .ovl button{text-align:center}
+.ovl label.vol{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:40px}.ovl label.vol input{min-height:0;accent-color:#ffd23f}
 .ovl label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:44px}.ovl label.chk input{min-height:0;width:20px;height:20px;accent-color:#ffd23f}
 #tour .card{width:min(880px,calc(100% - 24px))}
 #career .card{width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
@@ -258,6 +259,9 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <label>Dokunmatik kontroller<select id="sTouch"><option value="auto">Otomatik (dokunmatik ekranda)</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
   <label class="chk"><input type="checkbox" id="sPost"> Işık efektleri (LED parlaması, renk tonu)</label>
   <label class="chk"><input type="checkbox" id="sShake"> Kamera sarsıntısı</label>
+  <label class="vol">Ana ses<input type="range" id="sVolM" min="0" max="1" step="0.05"></label>
+  <label class="vol">Seyirci<input type="range" id="sVolC" min="0" max="1" step="0.05"></label>
+  <label class="vol">Efekt ve sesler<input type="range" id="sVolS" min="0" max="1" step="0.05"></label>
   <label class="chk"><input type="checkbox" id="sReplay"> Ara tekrarlar (raunt arası ve final)</label>
   <label class="chk"><input type="checkbox" id="sPower"> Vuruş gücü yazısı (hafif / sert / çok sert)</label>
   <p style="margin:0;color:var(--dim);font-size:12px">Ses henüz yok; eklendiğinde ses seviyesi buraya gelecek.</p>
@@ -360,7 +364,7 @@ renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 // ---------- settings (kept in localStorage) ----------
-const SET = Object.assign({ replay: true, roundSec: 60, shake: true, quality: 'auto', power: true, post: true, lang: 'en', touch: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
+const SET = Object.assign({ volM: 0.8, volC: 0.8, volS: 0.9, replay: true, roundSec: 60, shake: true, quality: 'auto', power: true, post: true, lang: 'en', touch: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('tkd-settings-v1', JSON.stringify(SET)); } catch {} };
 // ---------- language: English by default, Turkish on request ----------
 // The game text is written in Turkish; in English every text the page shows (menus, banners, messages,
@@ -393,7 +397,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Kalk!', 'Get up!'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
     // match flow
@@ -2018,7 +2022,7 @@ function gjSteps() {
     const nm = NM(who);
     out.push(
       { d: 0.5, pose: 'base', to: () => { const a = who ? opp : fighter; return { x: clamp(a.position.x + (who ? -0.85 : 0.85), COURT_X - 3.2, COURT_X + 3.2), z: -0.95 }; } },
-      { d: 0.6, pose: who ? 'gjH1' : 'gjC1', snap: 0.08, fn: () => banner(`GAM-JEOM<small>${esc(nm)} · ${GJLOG[who].pop() || ''}</small>`, 1.1) },
+      { d: 0.6, pose: who ? 'gjH1' : 'gjC1', snap: 0.08, fn: () => { SND.ref([who ? 'hong' : 'chung', 'gamjeom']); SND.react('crowd_ooh', 0.35); banner(`GAM-JEOM<small>${esc(nm)} · ${GJLOG[who].pop() || ''}</small>`, 1.1); } },
       { d: 0.5, pose: who ? 'gjH2' : 'gjC2', snap: 0.06 },
     );
   }
@@ -2407,7 +2411,7 @@ function checkRoundEnd() {
 function showPts(side, pts, zone, wp, cat) {
   if (side) state.scoreR += pts; else state.score += pts;
   if (cat) { RS[cat][side] += pts; RS.hits[side]++; }
-  hlEvent(side, pts, zone, wp);
+  hlEvent(side, pts, zone, wp); SND.score(side, pts, cat);
   coachReact(side, pts);
   say(`${NM(side)} +${pts} ${zone}`);
   const s = wp.clone().project(camera);
@@ -2482,6 +2486,7 @@ const isDown = (who) => {
   return !!(K && K.fall && (K.knock || t > K.hit[1]));
 };
 function knockdown(who, hold = false) {
+  SND.down(who);
   hlBoost(who, 4, L('Yere düşürdü', 'Knockdown'));
   if ((who ? O : state).kick && !isDown(who)) simRes(who, 'kesildi');
   if (who === 0) {
@@ -2689,6 +2694,192 @@ function autoQuality() {
   if (avg < AQ.best * 1.06) { if ((AQ.good += 0.75) >= 4 && AQ.scale < 1) { AQ.scale = Math.min(1, AQ.scale * 1.07); AQ.good = 0; AQ.cool = 1.5; } }
   else AQ.good = 0;
 }
+// ---------- sound ----------
+// Web Audio, four buses (crowd, effects, fighters' voices, referee) under one master. Recorded sounds come from
+// sounds/manifest.json (several takes of one sound = picked at random, pitch nudged); anything not recorded yet is
+// synthesised (whooshes, pad hits, scoring beeps, buzzer) or simply silent (voices). The crowd follows an
+// excitement level: big kicks, knock-downs, close scores and the last seconds raise it, and it settles back by itself.
+const SND = (() => {
+  let ctx = null, M = null, bus = {}, man = {}, buf = {}, noise = null, bedF = null, bedG = null;
+  const S = { exc: 0.2, bed: null, bedAt: 0, bedI: 0, last: {}, kick: [null, null], spk: ['', ''], fw: [null, null], fv: [0, 0], cool: [0, 0] };
+  const now = () => ctx.currentTime;
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctx = new AC();
+    M = ctx.createDynamicsCompressor(); M.threshold.value = -10; M.ratio.value = 4; M.connect(ctx.destination);
+    for (const k of ['master', 'crowd', 'sfx', 'voice', 'ref']) { bus[k] = ctx.createGain(); }
+    bus.master.connect(M); for (const k of ['crowd', 'sfx', 'voice', 'ref']) bus[k].connect(bus.master);
+    bedF = ctx.createBiquadFilter(); bedF.type = 'lowpass'; bedF.frequency.value = 2000; bedG = ctx.createGain(); bedG.gain.value = 0;
+    bedG.connect(bedF); bedF.connect(bus.crowd);
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    levels();
+    fetch('sounds/manifest.json').then(r => r.ok ? r.json() : {}).then(j => { man = j || {}; for (const k in man) for (const v of man[k]) load(v.f); }).catch(() => {});
+  }
+  function load(f) {
+    if (buf[f]) return; buf[f] = 'loading';
+    fetch('sounds/' + f).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { buf[f] = b; }).catch(() => { delete buf[f]; });
+  }
+  function levels() {
+    if (!ctx) return;
+    bus.master.gain.value = SET.volM; bus.crowd.gain.value = SET.volC * 0.9;
+    bus.sfx.gain.value = SET.volS; bus.voice.gain.value = SET.volS; bus.ref.gain.value = SET.volS;
+  }
+  // a recorded take of `name` (optionally one speaker's), or null
+  function take(name, spk) {
+    const L = (man[name] || []).filter(v => (spk == null || v.s === spk) && buf[v.f] instanceof AudioBuffer);
+    if (!L.length) return null;
+    return buf[L[Math.floor(Math.random() * L.length)].f];
+  }
+  function play(b, dest, { gain = 1, rate = 1, pan = 0, at = 0, var: vr = 0.04 } = {}) {
+    if (!ctx || !b) return null;
+    const src = ctx.createBufferSource(); src.buffer = b; src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vr);
+    const g = ctx.createGain(); g.gain.value = gain; let n = src.connect(g);
+    if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; n = g.connect(p); n.connect(dest); } else g.connect(dest);
+    src.start(now() + at); return src;
+  }
+  const pan = (who) => { const f = who === 0 ? fighter : opp; return clamp((f.position.x - controls.target.x) * 0.35, -0.8, 0.8); };
+  const ok = () => ctx && ctx.state === 'running' && !SIM.bot;
+  // --- synthesis ---
+  function nz(dest, t0, dur, f0, f1, q, g0, type = 'bandpass') {
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(g0, t0 + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(dest); src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.05);
+  }
+  function tone(dest, t0, dur, f0, f1, g0, type = 'sine') {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(g0, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function whoosh(k, p) {
+    const t = now(), d = ctx.createStereoPanner ? ctx.createStereoPanner() : bus.sfx;
+    if (d !== bus.sfx) { d.pan.value = p; d.connect(bus.sfx); }
+    nz(d, t, 0.16 + 0.1 * k, 450, 1900 + 1500 * k, 1.1, 0.05 + 0.22 * k);
+  }
+  function impact(kind, k, rate = 1) {
+    if (!ok()) return; const t = now(), d = bus.sfx;
+    const r = take('hit_' + kind); if (r) { play(r, d, { gain: 0.5 + 0.5 * Math.min(1, k), rate }); return; }
+    if (kind === 'block') { tone(d, t, 0.09 / rate, 190 * rate, 90 * rate, 0.35); nz(d, t, 0.05 / rate, 1200 * rate, 500 * rate, 0.8, 0.25); return; }
+    const s = Math.min(1.3, k);
+    tone(d, t, (0.12 + 0.06 * s) / rate, 150 * rate, 48 * rate, 0.3 + 0.45 * s);                   // the body of the pad
+    nz(d, t, (0.05 + 0.04 * s) / rate, 2600 * rate, 700 * rate, 0.7, 0.18 + 0.35 * s);             // the slap
+    if (kind === 'hit' && s > 0.9) nz(d, t + 0.01, 0.22 / rate, 900 * rate, 150 * rate, 0.6, 0.12, 'lowpass');
+  }
+  function beep(pts) {                     // the electronic scoring system: one beep, two for head, three for turning kicks
+    const t = now(), n = pts >= 4 ? 3 : pts >= 3 ? 2 : 1;
+    for (let i = 0; i < n; i++) tone(bus.sfx, t + 0.08 + i * 0.11, 0.08, 2093, 2093, 0.09, 'square');
+  }
+  // --- crowd ---
+  function bedTick() {
+    const L = (man.crowd_bed || []).map(v => buf[v.f]).filter(b => b instanceof AudioBuffer);
+    if (!L.length || now() < S.bedAt) return;
+    const b = L[S.bedI++ % L.length], t = Math.max(now(), S.bedAt), x = 2.5;    // each loop fades in over the last one's tail
+    const src = ctx.createBufferSource(); src.buffer = b; const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + x); g.gain.setValueAtTime(1, t + b.duration - x); g.gain.linearRampToValueAtTime(0, t + b.duration);
+    src.connect(g); g.connect(bedG); src.start(t, 0.05); src.stop(t + b.duration);
+    S.bedAt = t + b.duration - x - 0.05;
+  }
+  function react(name, gain = 1, at = 0) {
+    if (!ok()) return;
+    const k = name + ':' + Math.round(now() * 2);
+    if (S.last[name] && now() - S.last[name] < 0.9) return;                   // the same reaction doesn't stack on itself
+    S.last[name] = now(); play(take(name), bus.crowd, { gain, at, var: 0.05 });
+  }
+  function excite(x) { S.exc = Math.min(1, S.exc + x); }
+  // --- voices ---
+  function voice(who, name, gain = 1) {
+    if (!ok()) return; const b = take(name, S.spk[who]) || take(name);
+    if (b) play(b, bus.voice, { gain, pan: pan(who) * 0.6, var: 0.03 });
+  }
+  let refQ = Promise.resolve();
+  function ref(words) {                     // referee calls, one after another
+    if (!ok()) return;
+    let t = 0;
+    for (const w of words) { const b = take('ref_' + w); if (!b) continue; play(b, bus.ref, { at: t, var: 0.01, gain: 1.1 }); t += b.duration * 0.92; }
+  }
+  const CALLS = { CHARYEOT: 'charyeot', KYEONGRYE: 'kyeongrye', CHUNBI: 'chunbi', SIJAK: 'sijak', 'KAL-YEO': 'kalyeo', 'KYE-SOK': 'kyesok', KEUMAN: 'keuman',
+    HANA: 'hana', DUL: 'dul', SET: 'set', NET: 'net', DASEOT: 'daseot', YEOSEOT: 'yeoseot', ILGOP: 'ilgop', YEODEOL: 'yeodeol', AHOP: 'ahop', YEOL: 'yeol' };
+  function call(html) {
+    const w = String(html).replace(/<small>.*$/s, '').replace(/<[^>]+>/g, '').trim().toUpperCase();
+    if (CALLS[w]) ref([CALLS[w]]);
+    if (w === 'SIJAK' || w === 'KYE-SOK') excite(0.05);
+  }
+  // --- per frame: fast feet and fists whoosh, kicks get a kihap, the crowd breathes with the fight ---
+  const _v = new THREE.Vector3();
+  function update(dt) {
+    if (!ctx || ctx.state !== 'running') return;
+    if (SIM.bot) return;
+    bedTick();
+    const fight = GAME.mode === 'match' || GAME.mode === 'dummy';
+    const live = fight && !GAME.paused && ['fight', 'count', 'intro', 'over', 'break'].includes(GAME.phase);
+    // excitement: a resting level from the scoreline and the clock, kicks push it up, it falls back slowly
+    let base = 0.18;
+    if (GAME.mode === 'match' && GAME.phase === 'fight') {
+      const gap = Math.abs(state.score[0] - state.score[1]);
+      base += gap <= 2 ? 0.12 : gap <= 5 ? 0.06 : 0;
+      if (GAME.time <= 10) base += 0.15;
+      if (TOUR.on && TOUR.rounds && TOUR.rounds.length - 1 === 2) base += 0.1;
+      if (GAME.round === 3) base += 0.05;
+    }
+    S.exc += (base - S.exc) * Math.min(1, dt * (S.exc > base ? 0.12 : 0.6));
+    const duck = HL.play ? 0.45 : !live ? 0.35 : 1;
+    const gT = duck * (0.65 + 0.85 * S.exc), fT = HL.play ? 800 : !live ? 900 : 1300 + 9000 * Math.pow(S.exc, 1.3);
+    bedG.gain.setTargetAtTime(gT, now(), 0.4); bedF.frequency.setTargetAtTime(fT, now(), 0.4);
+    if (!live || HL.play || GAME.mode !== 'match' && GAME.mode !== 'dummy') return;
+    // kicks starting: a kihap now and then (most of the turning kicks)
+    for (const who of [0, 1]) {
+      const k = who ? O.kick : state.kick;
+      if (k && k !== S.kick[who]) {
+        const K = KICKS[k], strong = K.turn || K.fall;
+        if (!K.punch && Math.random() < (strong ? 0.85 : 0.5)) voice(who, strong ? 'kihap_strong' : 'kihap_short', 0.9);
+        else if (K.punch && Math.random() < 0.4) voice(who, 'effort', 0.8);
+      }
+      S.kick[who] = k;
+    }
+    // whooshes from the speed of the fastest foot or fist
+    for (const who of [0, 1]) {
+      const R = who ? P2 : P1; if (!R.B.footL) continue;
+      let top = 0;
+      for (const n of ['footL', 'footR', 'handL', 'handR']) {
+        const bn = R.B[n]; if (!bn) continue; bn.getWorldPosition(_v);
+        const key = who + n, p = S.fw[key]; if (p) top = Math.max(top, _v.distanceTo(p) / Math.max(1e-3, dt)); S.fw[key] = _v.clone();
+      }
+      S.cool[who] = Math.max(0, S.cool[who] - dt);
+      if (top > 7 && top > S.fv[who] * 1.05 && !S.cool[who]) { whoosh(Math.min(1, (top - 7) / 9), pan(who)); S.cool[who] = 0.32; }
+      S.fv[who] = top;
+    }
+  }
+  return {
+    init, levels, update, react, ref, call,
+    impact: (kind, k, rate) => { if (ok()) impact(kind, k, rate); },
+    tick: () => { if (ok()) tone(bus.sfx, now(), 0.05, 1500, 1400, 0.06, 'triangle'); },
+    buzzer: () => { if (!ok()) return; const t = now(); for (const f of [196, 207]) tone(bus.sfx, t, 1.0, f, f * 0.98, 0.12, 'sawtooth'); react('cheer_small', 0.7, 0.4); },
+    score: (side, pts, cat) => {
+      if (!ok()) return; beep(pts);
+      voice(side ? 0 : 1, pts >= 3 ? 'hit_hard' : 'hit', 0.85);
+      const home = TOUR.career != null && side === 0 ? 1.15 : 1;
+      if (pts >= 4) { react('cheer_big', 0.95 * home); excite(0.35); }
+      else if (pts >= 2) { if (pts === 3 || Math.random() < 0.7) react('cheer_small', (pts === 3 ? 0.9 : 0.65) * home); excite(0.12 * pts); }
+      else excite(0.04);
+    },
+    down: (who) => { if (!ok()) return; react('crowd_ooh_long', 1); excite(0.4); voice(who, 'fall'); },
+    crit: (who) => { if (!ok()) return; react('crowd_ooh', 1); excite(0.3); voice(who, 'hit_hard'); },
+    ko: () => { if (!ok()) return; react('cheer_big', 1.1); S.exc = 1; },
+    winner: (win) => { if (!ok()) return; react('cheer_big', 1); excite(0.4); later(0.9, () => voice(win, 'win')); },
+    speakers: () => {                        // a different recorded voice for each fighter, when there are several
+      const all = [...new Set(Object.keys(man).filter(k => /^kihap|^hit|^fall|^win|^effort|^tired/.test(k)).flatMap(k => man[k].map(v => v.s)))];
+      const a = all[Math.floor(Math.random() * all.length)] || '', rest = all.filter(x => x !== a);
+      S.spk = [a, rest.length ? rest[Math.floor(Math.random() * rest.length)] : a];
+    },
+    state: S,
+    _tap: () => { const d = ctx.createMediaStreamDestination(); M.connect(d); return d.stream; },   // tests record the mix
+  };
+})();
+// the browser only lets sound start from a tap or a key
+for (const ev of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(ev, () => SND.init(), { capture: true, passive: true });
+{ const imp = VFX.impact; VFX.impact = (p, s, kind) => { SND.impact(kind === 'block' ? 'block' : kind === 'weak' ? 'weak' : 'hit', kind === 'weak' ? 0.35 * s : s); return imp(p, s, kind); }; }
+
 // ---------- replays: a rolling 4 s recording of both fighters and the referee; every scoring moment is cut into a clip ----------
 // (game time, so hit-stop and slow motion are in it). Played back in slow motion from cinematic angles.
 const HL = { nodes: null, ring: [], pend: [], clips: [], last: -1, play: null, saved: null };
@@ -2778,7 +2969,7 @@ function hlStep(dt) {
   const a = fr[k], b = fr[k + 1], u = Math.min(1, Math.max(0, (P.pt - a.t) / Math.max(1e-4, b.t - a.t)));
   hlApply(a.f, b.f, u);
   if (!P.flashed && P.pt >= C.t) {
-    P.flashed = true; const el = document.getElementById('rpFlash');
+    P.flashed = true; SND.impact('hit', 1.2, 0.55); const el = document.getElementById('rpFlash');
     el.style.transition = 'none'; el.style.opacity = 0.55; void el.offsetWidth; el.style.transition = 'opacity .35s'; el.style.opacity = 0;
   }
   // camera: around the point of contact, attacker and defender taken from the recording
@@ -2825,7 +3016,7 @@ function tick(dt) {
   if (state.slow) dt *= 0.25;
   time += dt;
   runTimers(dt);
-  hlRecord();
+  hlRecord(); SND.update(dt);
   updateCount(dt);
   updatePush(dt);
   chordTick();
@@ -3423,6 +3614,7 @@ function runTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) if ((TIMER
 function canAct() { return !GAME.paused && !(state.stun > 0) && (GAME.mode === 'dummy' || (GAME.mode === 'match' && GAME.phase === 'fight')); }
 let bannerId = 0;
 function banner(html, sec) {          // timed in game time, so it pauses with the game
+  SND.call(html);
   const el = document.getElementById('banner'), id = ++bannerId; el.innerHTML = html; el.classList.add('on');
   if (sec) later(sec, () => { if (id === bannerId) el.classList.remove('on'); });
 }
@@ -3451,7 +3643,7 @@ function startMode(m, lv) {
   document.getElementById('tour').classList.remove('open');
   if (m === 'tour') { newTournament(); hideMenu(); showBracket(); return; }
   if (m !== 'tourMatch') TOUR.on = false;
-  hlReset();
+  hlReset(); SND.speakers();
   state.score = 0; state.scoreR = 0;
   if (m === 'tourMatch') { TOUR.on = true; m = 'match'; }
   PK = perks();
@@ -3550,6 +3742,7 @@ function centerOnHead(name) {
 const COUNT_WORDS = ['HANA', 'DUL', 'SET', 'NET', 'DASEOT', 'YEOSEOT', 'ILGOP', 'YEODEOL', 'AHOP', 'YEOL'];
 let COUNT = null;
 function critical(who, wp) {
+  SND.crit(who);
   if (SIM.cur) SIM.cur.crits = (SIM.cur.crits || 0) + 1;
   shake(who === 0 ? 1 : 0.5);
   banner('KRİTİK!', 0.8);
@@ -3586,7 +3779,7 @@ function updateCount(dt) {
   }
   const n = Math.floor(C.t) + 1;
   if (C.t >= 0 && n > C.n && n <= 10 && !(C.rec && C.recT > 0.9)) {
-    C.n = n; banner(COUNT_WORDS[n - 1], 0.8);
+    C.n = n; SND.tick(); banner(COUNT_WORDS[n - 1], 0.8);
     refPlay([{ d: 0.14, pose: 'countA', snap: 0.05 }, { d: 0.7, pose: 'countB', snap: 0.06 }]);
   }
   if (C.rec) {
@@ -3600,7 +3793,7 @@ function updateCount(dt) {
     }
   } else if (C.t >= 7) {             // not up in time: knock-out
     document.getElementById('mash').classList.remove('on');
-    const loser = C.who; COUNT = null; hlBoost(loser, 10, L('NAKAVT', 'KNOCKOUT'), 14);
+    const loser = C.who; COUNT = null; hlBoost(loser, 10, L('NAKAVT', 'KNOCKOUT'), 14); SND.ko(loser);
     GAME.phase = 'over'; if (SIM.cur) SIM.cur.ko = loser;
     if (loser === 0) state.downHold = false; else O.downHold = false;   // gets up slowly for the bow
     banner('YEODEOL · AHOP · YEOL', 1);
@@ -3686,7 +3879,7 @@ function endRound(why, forced) {
   GAME.log.push({ a, b, w, why, tie, rs: JSON.parse(JSON.stringify(RS)), tLeft: +GAME.time.toFixed(1) });
   const last = GAME.wins[w] >= 2;
   const reason = why === 'gap' ? '15 puan fark' : why === 'gj' ? '5. gam-jeom' : tie ? 'eşitlik · ' + tie : '';
-  banner(why === 'gap' ? '15 PUAN FARK' : why === 'gj' ? '5 GAM-JEOM' : 'KEUMAN', 0.8);
+  SND.buzzer(); banner(why === 'gap' ? '15 PUAN FARK' : why === 'gj' ? '5 GAM-JEOM' : 'KEUMAN', 0.8);
   refPlay([
     { d: 0.24, to: 'in', pose: 'raise' },
     { d: 0.45, pose: 'cut', snap: 0.06 },
@@ -3723,7 +3916,7 @@ function endMatchCeremony(why, forced) {
     { d: 0.9, pose: 'chunbi', fn: () => { banner('CHARYEOT', 0.8); CER.mode = 'attn'; } },
     { d: 1.2, pose: 'refBow', fn: () => { banner('KYEONGRYE', 0.9); CER.mode = 'bow'; } },
     { d: 0.4, pose: 'base', fn: () => { CER.mode = 'attn'; } },
-    { d: 2.6, pose: win === 0 ? 'pointChung' : 'pointHong', snap: 0.08, fn: () => { END.win = win; END.t0 = time; banner(`${head}<small>${sub}</small>`, 2.6); } },
+    { d: 2.6, pose: win === 0 ? 'pointChung' : 'pointHong', snap: 0.08, fn: () => { SND.ref([win ? 'hong_seung' : 'chung_seung']); SND.winner(win); END.win = win; END.t0 = time; banner(`${head}<small>${sub}</small>`, 2.6); } },
     { d: 0.3, to: { x: COURT_X, z: REF_HOME_Z }, pose: 'base' },
   ]);
   END.oppCel = CELEBS[Math.floor(Math.random() * CELEBS.length)].id;
@@ -3746,17 +3939,18 @@ document.querySelectorAll('#menu [data-mode]').forEach(b => b.addEventListener('
     if (SET.quality !== 'auto') setQuality(QL[SET.quality]);
   };
   $('setBtn').addEventListener('click', () => {
-    $('sLang').value = SET.lang; $('sTouch').value = SET.touch; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power; $('sReplay').checked = SET.replay;
+    $('sLang').value = SET.lang; $('sTouch').value = SET.touch; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power; $('sReplay').checked = SET.replay; $('sVolM').value = SET.volM; $('sVolC').value = SET.volC; $('sVolS').value = SET.volS;
     $('sets').classList.add('open'); setTimeout(() => $('sRound').focus(), 0);
   });
   const close = () => {
     const q = $('sQual').value, wasAuto = SET.quality === 'auto';
-    Object.assign(SET, { roundSec: +$('sRound').value, quality: q, shake: $('sShake').checked, power: $('sPower').checked, replay: $('sReplay').checked, post: $('sPost').checked });
+    Object.assign(SET, { roundSec: +$('sRound').value, quality: q, shake: $('sShake').checked, power: $('sPower').checked, replay: $('sReplay').checked, volM: +$('sVolM').value, volC: +$('sVolC').value, volS: +$('sVolS').value, post: $('sPost').checked });
     if (q === 'auto' && !wasAuto) setQuality(0);
     const lang = $('sLang').value, relang = lang !== SET.lang; SET.lang = lang; SET.touch = $('sTouch').value; window.dispatchEvent(new Event('tkd-settings'));
     saveSet(); if (relang) { location.reload(); return; } apply(); $('sets').classList.remove('open'); $('setBtn').focus();
   };
   $('setClose').addEventListener('click', close);
+  for (const id of ['sVolM', 'sVolC', 'sVolS']) $(id).addEventListener('input', () => { SET.volM = +$('sVolM').value; SET.volC = +$('sVolC').value; SET.volS = +$('sVolS').value; SND.levels(); });
   $('sets').addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   apply();
 }
@@ -4198,7 +4392,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
