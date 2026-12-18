@@ -120,6 +120,11 @@ body.needTap #tapStart{display:grid}
 #replay .flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .25s}
 #replay button{position:absolute;right:14px;bottom:calc(9vh + 10px);pointer-events:auto;min-height:40px;padding:6px 16px}
 body.replay #touch,body.replay #banner,body.replay #pop,body.replay #last{visibility:hidden}
+#lobby .card{width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:10px}
+#lobby .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#lobby input{font:700 22px "Barlow Condensed",sans-serif;letter-spacing:6px;text-transform:uppercase;width:120px;text-align:center}
+#lobby .code{font:700 44px "Barlow Condensed",sans-serif;letter-spacing:10px;color:#ffd23f}#lobby .st{color:var(--dim);font-size:14px;min-height:20px}
+#lobby table{border-collapse:collapse;font-size:13px;width:100%}#lobby td{padding:3px 6px;border-bottom:1px solid rgba(255,255,255,.07)}#lobby td:first-child{color:var(--dim)}
+#lobby kbd{font:12px monospace;background:#1b2333;border-radius:4px;padding:1px 5px}
 #shop .card{width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
 #shop .top{display:flex;gap:12px;align-items:center;justify-content:space-between}#shop .top h2{margin:0}
 .coin{font:700 18px "Barlow Condensed",sans-serif;color:#ffd23f;white-space:nowrap}#menu .coin{font-size:15px;margin-left:6px}
@@ -232,6 +237,8 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <div class="who"><span>Sporcu: <b id="meTxt">—</b></span><button id="profBtn">Değiştir</button></div>
   <button id="careerBtn" class="k"><b>Kariyer</b><i>kuşak al · yetenek ağacı · dört kademe turnuva</i></button>
   <button id="shopBtn"><b>Dükkan <span class="coin" id="coinTxt"></span></b><i>skin · sevinç · saha girişi</i></button>
+  <button id="couchBtn"><b>2 Oyuncu</b><i>aynı ekranda karşılıklı</i></button>
+  <button id="onlineBtn"><b>Çevrimiçi</b><i>oda kur ya da koda katıl</i></button>
   <button data-mode="tour"><b>Turnuva</b><i>8 sporcu · çeyrek final, yarı final, final</i></button>
   <div class="lbl">Hızlı maç · 3 raunttan 2 · <span id="rdLen">1 dk</span></div>
   <div class="row3"><button data-mode="match" data-lv="easy"><b>Kolay</b></button><button data-mode="match" data-lv="medium"><b>Orta</b></button><button data-mode="match" data-lv="hard"><b>Zor</b></button></div>
@@ -269,6 +276,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 </div></div>
 <div id="career" class="ovl" role="dialog" aria-label="Career"><div class="card" id="carCard"></div></div>
 <div id="shop" class="ovl" role="dialog" aria-label="Shop"><div class="card" id="shopCard"></div></div>
+<div id="lobby" class="ovl" role="dialog" aria-label="Multiplayer"><div class="card" id="lobbyCard"></div></div>
 <div id="tour" class="ovl" role="dialog" aria-label="Turnuva tablosu"><div class="card">
   <h2 id="tourT">TURNUVA</h2><div id="tourSub" style="color:var(--dim);font-size:14px"></div>
   <div id="bracket"></div>
@@ -397,7 +405,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Kalk!', 'Get up!'], ['2 Oyuncu', '2 Players'], ['aynı ekranda karşılıklı', 'head to head on one screen'], ['Çevrimiçi', 'Online'], ['oda kur ya da koda katıl', 'host a room or join with a code'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
     // match flow
@@ -1638,6 +1646,63 @@ function aiKick(k) {
   state.kickScoredO = false; O.landed = false;
   Object.assign(O, { tired, charge, prevFoot: null, contact: null, kick: name, w, t: 0, ks: (tired ? 1.0 : KICK_SPEED) * AIL.ks, leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
 }
+// ---------- second player: a person drives HONG through the same rules (chords, charge, dash, guard high / low) ----------
+const P2C = { on: false, keys: {}, chord: null, blockLvl: null, tap: { k: '', t: 0 }, dash: null };
+const p2CanAct = () => P2C.on && !GAME.paused && GAME.mode === 'match' && GAME.phase === 'fight' && !(O.stun > 0) && !isDown(1);
+function p2Down(k, lvl) {
+  if (!P2C.on) return;
+  if (k === ' ' && lvl !== undefined) P2C.blockLvl = lvl;
+  if (GAME.phase === 'count') { if (k === 'k' && COUNT && COUNT.who === 1 && !COUNT.rec) { COUNT.fill = Math.min(1, COUNT.fill + 1 / COUNT.need); if (COUNT.fill >= 0.999) recover(); } return; }
+  if (P2C.keys[k]) return;
+  P2C.keys[k] = true;
+  if (!p2CanAct()) return;
+  if (k === 'arrowleft' || k === 'arrowright') {            // double tap = dash (HONG faces left: left is forward)
+    const t = performance.now();
+    if (P2C.tap.k === k && t - P2C.tap.t < 300) { p2Dash(k === 'arrowleft' ? 1 : -1); P2C.tap.k = ''; } else P2C.tap = { k, t };
+  }
+  if (k === 'dash') p2Dash(P2C.keys.arrowright ? -1 : 1);
+  if (k === 'u') p2Kick(P2C.keys.arrowdown ? 'jireugi_rear' : 'jireugi', 0, 0);
+  if (BTN[k]) {
+    if (!P2C.chord) P2C.chord = { set: new Set(), held: new Set(), up: false, down: false, t0: performance.now() };
+    P2C.chord.set.add(BTN[k]); P2C.chord.held.add(BTN[k]); P2C.chord.up ||= !!P2C.keys.arrowup; P2C.chord.down ||= !!P2C.keys.arrowdown;
+  }
+}
+function p2Up(k) {
+  if (!P2C.on) return;
+  P2C.keys[k] = false;
+  if (k === ' ') P2C.blockLvl = null;
+  const b = BTN[k], c = P2C.chord;
+  if (!b || !c || !c.held.has(b)) return;
+  c.held.delete(b); if (c.held.size) return;
+  P2C.chord = null;
+  if (!p2CanAct()) return;
+  let id = chordTech(c); if (!id) return;
+  if ((id === 'dollyo_front' || id === 'yop') && P2C.dash && P2C.dash.dir > 0) id = 'mireo';
+  const t = TECH.find(x => x.id === id) || { kick: id };
+  p2Kick(t.kick, t.w ? 1 : /head/.test(id) ? 1 : 0, chargeOf((performance.now() - c.t0) / 1000));
+}
+function p2Dash(dir) {
+  if (!p2CanAct() || O.kick || P2C.dash || O.st < 4) return;
+  oSpend(STAM.dash); P2C.dash = { dir, t: 0.15 };
+}
+function p2Kick(name, w, charge) {            // the AI's kick start, with the person's choice instead of a dice roll
+  if (!p2CanAct() || O.kick || !KICKS[name]) return;
+  const cost = kickCost(name, w, 0) + 8 * charge;
+  if (O.st < 4) return;
+  const tired = O.st < cost;
+  if (tired) { w *= 0.6; charge *= 0.5; }
+  const jam = !(state.stance < 0 && KICKS[name].turn) && tooClose(name, w, opp.position.x - fighter.position.x, 0);
+  oSpend(jam ? cost * 0.5 : cost); O.jam = jam; simAtt(1, name, w, jam);
+  const lg = KICKS[name].leg || 'R';
+  state.kickScoredO = false; O.landed = false; O.blockT = 0;
+  Object.assign(O, { tired, charge, prevFoot: null, contact: null, kick: name, w, t: 0, ks: tired ? 1.0 : KICK_SPEED, leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
+}
+function p2Think() {
+  const K = P2C.keys;
+  O.goal = K.arrowleft ? 1 : K.arrowright ? -1 : 0;
+  if (P2C.chord) { P2C.chord.up ||= !!K.arrowup; P2C.chord.down ||= !!K.arrowdown; }
+  if (K[' '] && O.st > 0 && !O.kick) { O.blockT = 0.1; O.blockLvl = P2C.blockLvl != null ? P2C.blockLvl : K.arrowup ? 1 : 0.5; }
+}
 function aiThink(dt) {
   const d = opp.position.x - fighter.position.x;
   if (isDown(0)) { O.goal = d < 1.5 ? -1 : 0; O.plan = null; return; }
@@ -1768,7 +1833,7 @@ function updateOpponent(dt, t, ai) {
   O.stDelay -= dt;
   const look = B.head ? B.head.getWorldPosition(V()) : V(fighter.position.x, 1.5, 0);
   if (O.stun > 0) O.stun -= dt;
-  if (ai && !(O.stun > 0)) aiThink(dt);
+  if (ai && !(O.stun > 0)) { if (P2C.on) p2Think(); else aiThink(dt); }
   let pose;
   if (O.jam && O.kick && O.t >= KICKS[O.kick].hit[0] * 0.55) { O.jam = false; simRes(1, 'jam'); cancelOppKick(0.26); }
   if (O.kick) {
@@ -1794,6 +1859,7 @@ function updateOpponent(dt, t, ai) {
     if (O.blockT > 0 && !(O.st > 0)) O.blockT = 0;                 // out of stamina: the guard drops, as for the player
     O.blockW = Math.max(0, Math.min(1, O.blockW + (oBlk ? dt / 0.09 : -dt / 0.15)));
     let nx = opp.position.x - dir * dt * (O.blockW > 0.3 ? 0.7 : 1.15);
+    if (P2C.dash) { nx -= P2C.dash.dir * dt * 4.0; if ((P2C.dash.t -= dt) <= 0) P2C.dash = null; }
     const minX = fighter.position.x + 0.62, maxX = COURT_X + 3.5;
     if (nx < minX) { nx = Math.max(opp.position.x, minX); if (dir > 0) dir = 0; }
     if (nx > maxX) { nx = Math.max(maxX, Math.min(nx, opp.position.x)); if (dir < 0) dir = 0; }
@@ -2302,6 +2368,10 @@ function runTech(id, mv, charge = 0) {
 const GAME_KEYS = new Set([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']);
 function menuOpen() { return document.getElementById('menu').classList.contains('open'); }
 function keyDown(k, repeat) {
+  if (NET.guest && !menuOpen() && !document.querySelector('.ovl.open')) {
+    if (k === 'escape') { showMenu(); return; }
+    if (!repeat) NET.input(k, 1); return;
+  }
   if (HL.play) { if (!repeat) hlSkip(); return; }
   if (document.querySelector('.ovl.open')) return;
   if (menuOpen()) {                                      // menu: arrows move focus, A / Enter choose, Esc resumes
@@ -2327,7 +2397,22 @@ function keyDown(k, repeat) {
     else state.lastTap = { k, t: now };
   }
 }
-function keyUp(k) { keys[k] = false; if (BTN[k]) releaseBtn(BTN[k]); }
+function keyUp(k) { if (NET.guest) { NET.input(k, 0); return; } keys[k] = false; if (BTN[k]) releaseBtn(BTN[k]); }
+// couch: one keyboard, two players. Player 1 left side, player 2 arrows + right side.
+const COUCH = { on: false, p1: { KeyA: 'arrowleft', KeyD: 'arrowright', KeyW: 'arrowup', KeyS: 'arrowdown', KeyF: 'j', KeyG: 'k', KeyH: 'l', KeyT: 'u', KeyQ: ' ', KeyE: 'shift', KeyR: 'dash' },
+  p2: { ArrowLeft: 'arrowleft', ArrowRight: 'arrowright', ArrowUp: 'arrowup', ArrowDown: 'arrowdown', Numpad1: 'j', Numpad2: 'k', Numpad3: 'l', Numpad4: 'u', Numpad0: ' ', Numpad5: 'dash',
+    KeyK: 'j', KeyL: 'k', Semicolon: 'l', KeyJ: 'u', ShiftRight: ' ', Slash: 'dash' } };
+function couchKey(e, down) {
+  if (!COUCH.on || menuOpen() || document.querySelector('.ovl.open') || e.key === 'Escape') return false;
+  const a = COUCH.p1[e.code], b = COUCH.p2[e.code];
+  if (!a && !b) return false;
+  e.preventDefault();
+  if (a) { if (down) { pad.fromPad = false; keyDown(a, e.repeat); } else keyUp(a); }
+  else if (down) { if (!e.repeat) p2Down(b); } else p2Up(b);
+  return true;
+}
+addEventListener('keydown', e => { if (couchKey(e, true)) e.stopImmediatePropagation(); }, true);
+addEventListener('keyup', e => { if (couchKey(e, false)) e.stopImmediatePropagation(); }, true);
 addEventListener('keydown', e => {
   if (ED.on || e.target.closest('input,select,textarea')) return;
   const k = e.key.toLowerCase();
@@ -2342,7 +2427,9 @@ const PAD_MAP = { 0: 'k', 2: 'j', 1: 'l', 3: 'i', 4: 'blockhi', 6: 'blocklo', 5:
 let padPrev = {};
 function pollPad() {
   if (!navigator.getGamepads || ED.on) return;
-  let gp = null; for (const p of navigator.getGamepads()) if (p && p.connected) { gp = p; break; }
+  const pads = [...navigator.getGamepads()].filter(p => p && p.connected);
+  let gp = pads[0] || null;
+  if (COUCH.on) { const p2 = pads.length >= 2 ? pads[1] : pads[0]; gp = pads.length >= 2 ? pads[0] : null; pollP2Pad(p2); }
   if (!!gp !== padOn) setPad(!!gp, gp);
   if (!gp) { pad.blockLvl = null; if (Object.keys(padPrev).length) { for (const k in padPrev) keyUp(k); padPrev = {}; } return; }
   const now = {};
@@ -2356,10 +2443,27 @@ function pollPad() {
   delete now.blockhi; delete now.blocklo;
   // directions first, so a button pressed together with the stick reads the direction
   for (const k of [...new Set([...Object.keys(now), ...Object.keys(padPrev)])].sort((x, y) => y.startsWith('arrow') - x.startsWith('arrow'))) {
-    if (now[k] && !padPrev[k]) { pad.fromPad = true; keyDown(k, false); }
+    if (now[k] && !padPrev[k]) { pad.fromPad = true; if (NET.guest && k === ' ') NET.blk = pad.blockLvl; keyDown(k, false); }
     else if (!now[k] && padPrev[k]) keyUp(k);
   }
   padPrev = now;
+}
+let p2Prev = {};
+function pollP2Pad(gp) {
+  const now = {};
+  if (gp) {
+    for (const i in PAD_MAP) if (gp.buttons[i] && gp.buttons[i].pressed) now[PAD_MAP[i]] = true;
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (ax > 0.5) now.arrowright = true; if (ax < -0.5) now.arrowleft = true;
+    if (ay < -0.55) now.arrowup = true; if (ay > 0.55) now.arrowdown = true;
+  }
+  const lvl = now.blockhi ? 1 : now.blocklo ? 0.5 : undefined;
+  if (now.blockhi || now.blocklo) now[' '] = true; delete now.blockhi; delete now.blocklo;
+  for (const k of [...new Set([...Object.keys(now), ...Object.keys(p2Prev)])].sort((x, y) => y.startsWith('arrow') - x.startsWith('arrow'))) {
+    if (now[k] && !p2Prev[k]) p2Down(k, k === ' ' ? lvl : undefined);
+    else if (!now[k] && p2Prev[k]) p2Up(k);
+  }
+  p2Prev = now;
 }
 function setPad(on, gp) {
   padOn = on; renderBar();
@@ -2413,6 +2517,7 @@ function checkRoundEnd() {
   if (gapRule() && Math.abs(state.score - state.scoreR) >= 15) endRound('gap');
 }
 function showPts(side, pts, zone, wp, cat) {
+  NET.ev('pts', [side, pts, cat, wp.x, wp.y, wp.z, SET.power && FX.word ? FX.word : '']);
   if (side) state.scoreR += pts; else state.score += pts;
   if (cat) { RS[cat][side] += pts; RS.hits[side]++; }
   hlEvent(side, pts, zone, wp); SND.score(side, pts, cat);
@@ -2900,11 +3005,14 @@ const SND = (() => {
     }
   }
   return {
-    init, levels, update, react, ref, call,
+    init, levels, update, call,
+    react: (name, gain, at) => { NET.ev('snd', ['react', name, gain, at]); react(name, gain, at); },
+    ref: (words) => { NET.ev('snd', ['ref', words]); ref(words); },
     impact: (kind, k, rate) => { if (ok()) impact(kind, k, rate); },
-    tick: () => { if (ok()) tone(bus.sfx, now(), 0.05, 1500, 1400, 0.06, 'triangle'); },
-    buzzer: () => { if (!ok()) return; const t = now(); for (const f of [196, 207]) tone(bus.sfx, t, 1.0, f, f * 0.98, 0.12, 'sawtooth'); react('cheer_small', 0.7, 0.4); },
+    tick: () => { NET.ev('snd', ['tick']); if (ok()) tone(bus.sfx, now(), 0.05, 1500, 1400, 0.06, 'triangle'); },
+    buzzer: () => { NET.ev('snd', ['buzzer']); if (!ok()) return; const t = now(); for (const f of [196, 207]) tone(bus.sfx, t, 1.0, f, f * 0.98, 0.12, 'sawtooth'); react('cheer_small', 0.7, 0.4); },
     score: (side, pts, cat) => {
+      NET.ev('snd', ['score', side, pts, cat]);
       if (!ok()) return; beep(pts);
       hurt(side ? 0 : 1, pts);
       setTimeout(() => { if (now() - S.ko[side] > 0.6) landed(side, pts); }, 40);   // a knock-down's own kihap wins
@@ -2913,10 +3021,10 @@ const SND = (() => {
       if (pts >= 4) { react('cheer_big', 0.95 * home); excite(0.35); }
       else excite(0.05 * pts);
     },
-    down: (who) => { if (!ok()) return; react('crowd_ooh_long', 1); excite(0.4); voice(who, ['fall', 'hit'], 1, true); S.ko[1 - who] = now(); if (voice(1 - who, ['kihap_ko', 'kihap_hit'], 1, true)) { S.kv.last[1 - who] = now(); S.kv.recent[1 - who].push(now()); } },
-    crit: (who) => { if (!ok()) return; react('crowd_ooh', 1); excite(0.3); voice(who, 'hit', 1, true); S.ko[1 - who] = now(); if (voice(1 - who, ['kihap_ko', 'kihap_hit'], 1, true)) { S.kv.last[1 - who] = now(); S.kv.recent[1 - who].push(now()); } },
-    ko: () => { if (!ok()) return; react('cheer_big', 1.1); S.exc = 1; },
-    winner: (win) => { if (!ok()) return; react('cheer_big', 1); excite(0.4); later(0.9, () => voice(win, 'win')); },
+    down: (who) => { NET.ev('snd', ['down', who]); if (!ok()) return; react('crowd_ooh_long', 1); excite(0.4); voice(who, ['fall', 'hit'], 1, true); S.ko[1 - who] = now(); if (voice(1 - who, ['kihap_ko', 'kihap_hit'], 1, true)) { S.kv.last[1 - who] = now(); S.kv.recent[1 - who].push(now()); } },
+    crit: (who) => { NET.ev('snd', ['crit', who]); if (!ok()) return; react('crowd_ooh', 1); excite(0.3); voice(who, 'hit', 1, true); S.ko[1 - who] = now(); if (voice(1 - who, ['kihap_ko', 'kihap_hit'], 1, true)) { S.kv.last[1 - who] = now(); S.kv.recent[1 - who].push(now()); } },
+    ko: () => { NET.ev('snd', ['ko']); if (!ok()) return; react('cheer_big', 1.1); S.exc = 1; },
+    winner: (win) => { NET.ev('snd', ['winner', win]); if (!ok()) return; react('cheer_big', 1); excite(0.4); later(0.9, () => voice(win, 'win')); },
     speakers: () => {                        // the player has Çağrı's voice; the opponent gets someone else's, or stays quiet
       const all = [...new Set(Object.keys(man).filter(k => /^(kihap|hit$|fall|win|effort|tired)/.test(k)).flatMap(k => man[k].map(v => v.s)))].filter(Boolean);
       const me = all.includes('cagri') ? 'cagri' : '', rest = all.filter(x => x !== me);
@@ -2928,7 +3036,220 @@ const SND = (() => {
 })();
 // the browser only lets sound start from a tap or a key
 for (const ev of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(ev, () => SND.init(), { capture: true, passive: true });
-{ const imp = VFX.impact; VFX.impact = (p, s, kind) => { SND.impact(kind === 'block' ? 'block' : kind === 'weak' ? 'weak' : 'hit', kind === 'weak' ? 0.35 * s : s); return imp(p, s, kind); }; }
+{ const imp = VFX.impact; VFX.impact = (p, s, kind) => { NET.ev('imp', [p.x, p.y, p.z, s, kind]); SND.impact(kind === 'block' ? 'block' : kind === 'weak' ? 'weak' : 'hit', kind === 'weak' ? 0.35 * s : s); return imp(p, s, kind); }; }
+
+// ---------- online: peer to peer rooms (Trystero over Nostr relays), the same set-up as Haraç and Northdale ----------
+// The one who opens the room is the host: the whole match runs there, HONG is driven by the guest's keys.
+// The host sends the bodies 30 times a second (positions + rotations of every bone, 16-bit), the score panel
+// 10 times a second, and every banner, sound and hit spark as an event. ?local tests with two tabs (BroadcastChannel).
+const NET = (() => {
+  const APP_ID = 'tekvandogame.cagricibuk.github.io';
+  const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.22.0/+esm';
+  const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+  const LOCAL = new URLSearchParams(location.search).has('local');
+  const CODE_CHARS = 'ABCDEFGHJKLMNPRSTUVYZ';
+  class LocalRoom {
+    constructor(code) {
+      this.id = Math.random().toString(36).slice(2, 10); this.bc = new BroadcastChannel('tkd-room-' + code);
+      this.peers = new Set(); this.recv = {}; this.onJoin = () => {}; this.onLeave = () => {};
+      this.bc.onmessage = ({ data: m }) => {
+        if (m.from === this.id || (m.to && m.to !== this.id)) return;
+        if (m.k === 'hi') { if (!this.peers.has(m.from)) { this.peers.add(m.from); this.onJoin(m.from); this.bc.postMessage({ k: 'hi', from: this.id, to: m.from }); } }
+        else if (m.k === 'bye') { if (this.peers.delete(m.from)) this.onLeave(m.from); }
+        else if (m.k === 'act') this.recv[m.a]?.(m.d, m.from);
+      };
+      addEventListener('beforeunload', () => this.leave());
+      setTimeout(() => this.bc.postMessage({ k: 'hi', from: this.id }), 50);
+    }
+    makeAction(a) { return [(d, to) => { this.bc.postMessage({ k: 'act', a, d, from: this.id, to: to || null }); return Promise.resolve(); }, (fn) => { this.recv[a] = fn; }]; }
+    onPeerJoin(fn) { this.onJoin = fn; } onPeerLeave(fn) { this.onLeave = fn; } onPeerStream() {} addStream() { return []; }
+    leave() { this.bc.postMessage({ k: 'bye', from: this.id }); this.bc.close(); return Promise.resolve(); }
+  }
+  const N = { on: false, host: false, guest: false, room: null, code: '', peer: null, peerProfile: null, status: '', act: {}, blk: null,
+    snaps: [], hdr: null, sendT: 0, hdrT: 0, clockOff: null, mic: null, micOn: false, voiceEl: null };
+  const say = (t) => { N.status = t; const el = document.getElementById('lobbySt'); if (el) el.textContent = t; };
+  N.randomCode = () => { let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; };
+  N.open = async (code, asHost) => {
+    if (N.room) await N.leave();
+    code = (code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    if (code.length !== 4) { say(L('Kod 4 harf olmalı', 'The code must be 4 letters')); return; }
+    N.code = code; N.host = asHost; N.guest = false; N.on = true; N.peer = null; N.peerProfile = null;
+    say(L('Bağlanıyor…', 'Connecting…'));
+    try {
+      if (LOCAL) N.room = new LocalRoom(code);
+      else { const url = TRYSTERO, T = await import(url); N.room = T.joinRoom({ appId: APP_ID, rtcConfig: { iceServers: ICE } }, 'tkd-' + code, (e) => say(L('Bağlantı hatası: ', 'Connection error: ') + (e && e.error || e))); }
+    } catch (e) { N.on = false; say(L('Bağlantı kurulamadı: ', 'Could not connect: ') + e.message); return; }
+    const R = N.room;
+    for (const a of ['hello', 'in', 'snap', 'hdr', 'ev', 'start']) { const [snd, get] = R.makeAction(a); N.act[a] = snd; get((d, id) => recv(a, d, id)); }
+    R.onPeerJoin((id) => {
+      if (N.peer && N.peer !== id) return;                       // one opponent per room
+      N.act.hello({ name: (ME && ME.name) || 'HONG', code: (ME && ME.code) || '', host: N.host }, id);
+      if (N.mic) R.addStream(N.mic, id);
+    });
+    R.onPeerLeave((id) => {
+      if (id !== N.peer) return;
+      N.peer = null; say(L('Rakip ayrıldı.', 'Your opponent left.'));
+      if (N.guest) { N.guest = false; GAME.mode = 'menu'; showMenu(L('Host ayrıldı', 'The host left')); }
+      else if (P2C.on && GAME.mode === 'match') { P2C.keys = {}; showMenu(L('Rakip ayrıldı', 'Your opponent left')); }
+      renderLobby();
+    });
+    R.onPeerStream((stream, id) => { if (id !== N.peer) return; if (!N.voiceEl) { N.voiceEl = new Audio(); N.voiceEl.autoplay = true; } N.voiceEl.srcObject = stream; N.voiceEl.play().catch(() => {}); });
+    say(asHost ? L(`Oda ${code} kuruldu. Rakibini bekliyorsun.`, `Room ${code} is open. Waiting for your opponent.`) : L(`Oda ${code} aranıyor…`, `Looking for room ${code}…`));
+    renderLobby();
+  };
+  N.leave = async () => {
+    if (N.room) { try { await N.room.leave(); } catch {} }
+    N.room = null; N.on = false; N.host = false; N.guest = false; N.peer = null; N.snaps = []; N.hdr = null;
+    if (N.mic) { N.mic.getTracks().forEach(t => t.stop()); N.mic = null; N.micOn = false; }
+  };
+  function recv(a, d, id) {
+    if (a === 'hello') {
+      if (N.peer && N.peer !== id) return;
+      N.peer = id; N.peerProfile = { name: String(d.name || 'HONG').slice(0, 14).toUpperCase(), code: String(d.code || '').slice(0, 3) };
+      say(N.host ? L(`${N.peerProfile.name} katıldı. Hazır olunca maçı başlat.`, `${N.peerProfile.name} joined. Start the match when ready.`)
+                 : L(`${N.peerProfile.name} adlı oyuncunun odasına bağlandın. Host maçı başlatacak.`, `Connected to ${N.peerProfile.name}'s room. The host will start the match.`));
+      renderLobby(); return;
+    }
+    if (id !== N.peer) return;
+    if (a === 'in' && N.host) { const [k, down, lvl] = d; if (down) p2Down(k, lvl === null ? undefined : lvl); else p2Up(k); return; }
+    if (!N.guest && a === 'start' && !N.host) { enterGuest(d); return; }
+    if (!N.guest) return;
+    if (a === 'snap') {
+      const f = decode(d); if (!f) return;
+      if (N.clockOff == null || f.t < N.lastT) N.clockOff = performance.now() / 1000 - f.t;
+      N.lastT = f.t; N.snaps.push(f); if (N.snaps.length > 40) N.snaps.shift();
+    } else if (a === 'hdr') N.hdr = d;
+    else if (a === 'ev') guestEvent(d[0], d[1]);
+  }
+  // ---- host side ----
+  N.ev = (name, args) => { if (N.on && N.host && N.peer && P2C.on && GAME.mode === 'match') N.act.ev([name, args], N.peer); };
+  N.start = () => {
+    if (!N.host || !N.peer) return;
+    document.getElementById('lobby').classList.remove('open');
+    SET.replayWas = SET.replayWas ?? SET.replay; SET.replay = false;            // replays move the camera: not over the network yet
+    startMode('pvp');
+    N.act.start({ names: PLAY.names, codes: PLAY.codes, stage: GAME.stage }, N.peer);
+  };
+  N.tick = () => {                                   // after each logic step on the host
+    if (!N.on || !N.host || !N.peer || !P2C.on || GAME.mode !== 'match') return;
+    const t = performance.now() / 1000;
+    if (t - N.sendT >= 1 / 30) { N.sendT = t; N.act.snap(encode(t), N.peer); }
+    if (t - N.hdrT >= 0.1) {
+      N.hdrT = t;
+      N.act.hdr({ sc: [state.score, state.scoreR], st: [state.st, O.st], tot: [state.tot, O.tot ?? 100], tm: GAME.time, rd: GAME.round, w: GAME.wins, gj: RS.gj, ph: GAME.phase,
+        mash: COUNT && !COUNT.rec ? [COUNT.who, COUNT.fill, COUNT.t] : null }, N.peer);
+    }
+  };
+  // positions (1/2000 m) and rotations (1/32767) of every bone, 16-bit
+  function encode(t) {
+    const Nd = hlNodes(), b = new ArrayBuffer(8 + Nd.length * 14), dv = new DataView(b);
+    dv.setFloat64(0, t, true);
+    let o = 8;
+    for (const n of Nd) {
+      for (const v of [n.position.x, n.position.y, n.position.z]) { dv.setInt16(o, Math.max(-32767, Math.min(32767, Math.round(v * 2000))), true); o += 2; }
+      for (const v of [n.quaternion.x, n.quaternion.y, n.quaternion.z, n.quaternion.w]) { dv.setInt16(o, Math.round(v * 32767), true); o += 2; }
+    }
+    return b;
+  }
+  function decode(b) {
+    if (!(b instanceof ArrayBuffer)) b = b && b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : null;
+    if (!b) return null;
+    const Nd = hlNodes(); if (b.byteLength !== 8 + Nd.length * 14) return null;
+    const dv = new DataView(b), f = new Float32Array(Nd.length * 10);
+    let o = 8;
+    for (let i = 0; i < Nd.length; i++) {
+      const j = i * 10;
+      for (let k = 0; k < 3; k++) { f[j + k] = dv.getInt16(o, true) / 2000; o += 2; }
+      for (let k = 0; k < 4; k++) { f[j + 3 + k] = dv.getInt16(o, true) / 32767; o += 2; }
+      f[j + 7] = f[j + 8] = f[j + 9] = 1;
+    }
+    return { t: dv.getFloat64(0, true), f };
+  }
+  // ---- guest side ----
+  function enterGuest(d) {
+    N.guest = true; N.snaps = []; N.clockOff = null;
+    document.getElementById('lobby').classList.remove('open');
+    TIMERS.length = 0; P2C.on = false; COUCH.on = false;
+    PLAY.names = d.names.slice(); PLAY.codes = d.codes.slice();
+    GAME.mode = 'match'; GAME.phase = 'intro'; GAME.paused = false; GAME.stage = d.stage;
+    hideMenu(); SND.speakers();
+  }
+  N.input = (k, down) => { if (N.peer) N.act.in([k, down, k === ' ' && down ? N.blk : null], N.peer); if (k === ' ' && !down) N.blk = null; };
+  N.step = (dt) => {                                 // the guest's whole frame: no game logic, just the host's picture
+    const H = N.hdr;
+    if (H) {
+      state.score = H.sc[0]; state.scoreR = H.sc[1]; state.st = H.st[0]; O.st = H.st[1]; state.tot = H.tot[0]; O.tot = H.tot[1];
+      GAME.time = H.tm; GAME.round = H.rd; GAME.wins = H.w; RS.gj = H.gj; GAME.phase = H.ph;
+      const m = document.getElementById('mash');
+      if (H.mash && H.mash[0] === 1) { m.classList.add('on'); document.getElementById('mashFill').style.width = (H.mash[1] * 100).toFixed(1) + '%'; document.getElementById('mashT').textContent = Math.max(0, Math.ceil(7 - H.mash[2])); }
+      else m.classList.remove('on');
+    }
+    const S = N.snaps;
+    if (S.length) {
+      const now = performance.now() / 1000 - N.clockOff - 0.1;      // 100 ms behind, so there are always two to blend
+      while (S.length > 2 && S[1].t <= now) S.shift();
+      const a = S[0], b = S[1] || S[0], u = b.t > a.t ? Math.min(1, Math.max(0, (now - a.t) / (b.t - a.t))) : 1;
+      hlApply(a.f, b.f, u);
+    }
+    VFX.update(dt); time += dt; SND.update(dt);
+  };
+  function guestEvent(n, a) {
+    if (n === 'banner') banner(a[0], a[1]);
+    else if (n === 'imp') VFX.impact(new THREE.Vector3(a[0], a[1], a[2]), a[3], a[4]);
+    else if (n === 'pts') { FX.word = a[6]; guestPop(a[0], a[1], new THREE.Vector3(a[3], a[4], a[5])); }
+    else if (n === 'snd') { const [k, ...r] = a; if (k === 'ref') SND.ref(r[0]); else if (k === 'react') SND.react(r[0], r[1], r[2]); else if (SND[k]) SND[k](...r); }
+    else if (n === 'mash') { if (a[0] === 1) document.getElementById('mash').classList.add('on'); }
+    else if (n === 'end') { document.getElementById('mash').classList.remove('on'); GAME.mode = 'menu'; showMenu(a[0]); }
+  }
+  function guestPop(side, pts, wp) {
+    const s = wp.clone().project(camera);
+    pop.innerHTML = '+' + pts + (FX.word ? `<small>${FX.word}</small>` : ''); FX.word = '';
+    pop.style.textShadow = side ? '0 2px 12px #e0262f' : '0 2px 12px #2a5bd7'; pop.style.transition = 'none';
+    pop.style.transform = `translate(${(s.x * 0.5 + 0.5) * innerWidth - 20}px, ${(-s.y * 0.5 + 0.5) * innerHeight - 40}px) scale(1.3)`; pop.style.opacity = 1;
+    requestAnimationFrame(() => requestAnimationFrame(() => { pop.style.transition = 'transform .7s ease-out, opacity .7s ease-in'; pop.style.transform += ' translateY(-50px) scale(.8)'; pop.style.opacity = 0; }));
+  }
+  N.toggleMic = async () => {
+    if (!N.room) return;
+    if (!N.mic) {
+      try { N.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch { say(L('Mikrofona izin verilmedi.', 'No microphone permission.')); return; }
+      if (N.peer) N.room.addStream(N.mic, N.peer);
+    }
+    N.micOn = !N.micOn; N.mic.getAudioTracks().forEach(t => t.enabled = N.micOn); renderLobby();
+  };
+  return N;
+})();
+// ---- the multiplayer dialog ----
+function openLobby() { renderLobby(); document.getElementById('lobby').classList.add('open'); }
+function renderLobby() {
+  const el = document.getElementById('lobbyCard'); if (!el) return;
+  const link = NET.code ? location.origin + location.pathname + '?oda=' + NET.code + (location.search.includes('local') ? '&local' : '') : '';
+  let h = `<h2 style="margin:0">${L('ÇEVRİMİÇİ', 'ONLINE')}</h2>`;
+  if (!NET.on) {
+    h += `<p style="margin:0;color:var(--dim);font-size:14px">${L('Oda kur ve kodu arkadaşına gönder, ya da onun koduyla katıl. Bağlantı doğrudan ikiniz arasında kurulur.', 'Open a room and send the code to a friend, or join with theirs. The connection runs directly between the two of you.')}</p>
+      <div class="row"><button id="lbHost" class="k"><b>${L('Oda kur', 'Host a room')}</b></button></div>
+      <div class="row"><input id="lbCode" maxlength="4" placeholder="KOD" autocomplete="off"><button id="lbJoin"><b>${L('Katıl', 'Join')}</b></button></div>`;
+  } else {
+    h += `<div class="row"><span class="code">${NET.code}</span>${NET.host ? `<button id="lbCopy">${L('Davet linkini kopyala', 'Copy invite link')}</button>` : ''}</div>`;
+    if (NET.host && NET.peer) h += `<div class="row"><button id="lbStart" class="k"><b>${L('Maçı başlat', 'Start the match')}</b></button></div>`;
+    h += `<div class="row"><button id="lbMic">${NET.micOn ? L('🎙 Mikrofon açık', '🎙 Mic on') : L('Mikrofonu aç', 'Turn the mic on')}</button><button id="lbLeave">${L('Odadan çık', 'Leave the room')}</button></div>`;
+  }
+  h += `<div class="st" id="lobbySt">${esc(NET.status || '')}</div>
+    <div class="row" style="justify-content:flex-end"><button id="lbClose">${L('Menü', 'Menu')}</button></div>`;
+  el.innerHTML = h;
+  const $ = (id) => document.getElementById(id);
+  $('lbHost')?.addEventListener('click', () => NET.open(NET.randomCode(), true));
+  $('lbJoin')?.addEventListener('click', () => NET.open($('lbCode').value, false));
+  $('lbCode')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') NET.open($('lbCode').value, false); });
+  $('lbCopy')?.addEventListener('click', () => { navigator.clipboard?.writeText(link).then(() => { $('lobbySt').textContent = L('Link kopyalandı: ', 'Link copied: ') + link; }, () => { $('lobbySt').textContent = link; }); });
+  $('lbStart')?.addEventListener('click', () => NET.start());
+  $('lbMic')?.addEventListener('click', () => NET.toggleMic());
+  $('lbLeave')?.addEventListener('click', async () => { await NET.leave(); NET.status = ''; if (SET.replayWas != null) { SET.replay = SET.replayWas; SET.replayWas = null; } renderLobby(); });
+  $('lbClose')?.addEventListener('click', () => { document.getElementById('lobby').classList.remove('open'); showMenu(); });
+}
+document.getElementById('onlineBtn').addEventListener('click', openLobby);
+document.getElementById('couchBtn').addEventListener('click', () => { COUCH.on = true; startMode('pvp'); say(L('2 oyuncu · Mavi: WASD + F G H, T yumruk, Q blok · Kırmızı: oklar + K L ; (ya da Numpad 1 2 3), J yumruk, Sağ Shift blok · ya da iki gamepad', '2 players · Blue: WASD + F G H, T punch, Q block · Red: arrows + K L ; (or Numpad 1 2 3), J punch, Right Shift block · or two gamepads')); });
+{ const q = new URLSearchParams(location.search).get('oda'); if (q) setTimeout(() => { openLobby(); NET.open(q, false); }, 400); }
 
 // ---------- replays: a rolling 4 s recording of both fighters and the referee; every scoring moment is cut into a clip ----------
 // (game time, so hit-stop and slow motion are in it). Played back in slow motion from cinematic angles.
@@ -3052,7 +3373,8 @@ function loop() {
   pollPad();
   if (GAME.paused && GAME.mode !== 'menu') { frame(dt); POST.render(); requestAnimationFrame(loop); return; }   // paused match: frozen
   if (HL.play) { hlStep(dt); POST.render(); requestAnimationFrame(loop); return; }
-  tick(dt);
+  if (NET.guest) { NET.step(dt); frame(dt); hud(); POST.render(); requestAnimationFrame(loop); return; }
+  tick(dt); NET.tick();
   autoQuality();
   frame(first ? 0 : dt); first = false;
   POST.render();
@@ -3664,6 +3986,7 @@ function runTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) if ((TIMER
 function canAct() { return !GAME.paused && !(state.stun > 0) && (GAME.mode === 'dummy' || (GAME.mode === 'match' && GAME.phase === 'fight')); }
 let bannerId = 0;
 function banner(html, sec) {          // timed in game time, so it pauses with the game
+  NET.ev('banner', [html, sec]);
   SND.call(html);
   const el = document.getElementById('banner'), id = ++bannerId; el.innerHTML = html; el.classList.add('on');
   if (sec) later(sec, () => { if (id === bannerId) el.classList.remove('on'); });
@@ -3688,7 +4011,8 @@ function showMenu(sub) {
 }
 function hideMenu() { document.getElementById('menu').classList.remove('open'); GAME.paused = false; clock.getDelta(); }
 function startMode(m, lv) {
-  if ((m === 'match' || m === 'tour') && !ME) { openProfile(() => startMode(m, lv)); return; }
+  if ((m === 'match' || m === 'tour' || (m === 'pvp' && NET.on)) && !ME) { openProfile(() => startMode(m, lv)); return; }
+  if (m !== 'pvp') COUCH.on = false;
   TIMERS.length = 0; document.getElementById('banner').classList.remove('on');
   document.getElementById('tour').classList.remove('open');
   if (m === 'tour') { newTournament(); hideMenu(); showBracket(); return; }
@@ -3701,7 +4025,9 @@ function startMode(m, lv) {
   else if (state.flexFree != null) { state.flex = state.flexFree; state.flexFree = null; }
   if (m === 'editor') { GAME.mode = 'editor'; hideMenu(); resetFighters(-0.15, OPP_X); openEditor(true); return; }
   if (m === 'dummy') { setNames(ME, { name: L('HEDEF', 'TARGET'), code: '' }); GAME.mode = 'dummy'; GAME.phase = 'idle'; hideMenu(); resetFighters(-0.15, OPP_X); say('Antrenman · rakip hareketsiz'); return; }
-  if (m === 'match' && !TOUR.on) { GAME.qlv = lv || 'easy'; AIL = AI_LEVELS[lv || 'easy']; GAME.stage = 'Hızlı maç · ' + AIL.label; setNames(ME, randomFighter(new Set([ME.code]))); }
+  P2C.on = m === 'pvp'; P2C.keys = {}; P2C.chord = null; P2C.dash = null; P2C.blockLvl = null;
+  if (m === 'pvp') { GAME.stage = NET.on ? L('Çevrimiçi maç', 'Online match') : L('2 oyuncu', '2 players'); setNames(ME || { name: L('OYUNCU 1', 'PLAYER 1'), code: '' }, NET.on ? NET.peerProfile || { name: 'HONG', code: '' } : { name: L('OYUNCU 2', 'PLAYER 2'), code: '' }); m = 'match'; }
+  else if (m === 'match' && !TOUR.on) { GAME.qlv = lv || 'easy'; AIL = AI_LEVELS[lv || 'easy']; GAME.stage = 'Hızlı maç · ' + AIL.label; setNames(ME, randomFighter(new Set([ME.code]))); }
   GAME.mode = 'match'; GAME.round = 1; GAME.wins = [0, 0]; GAME.total = [0, 0]; GAME.log = []; state.tot = 100; O.tot = 100;
   hideMenu(); startRound();
 }
@@ -3806,7 +4132,8 @@ function critical(who, wp) {
     aiRec: Math.random() < 0.3 + 0.65 * (O.tot / 100), aiAt: 2 + Math.random() * 4 };
   GAME.phase = 'count'; GAME.clinchT = 0;
   refPlay([{ d: 0.28, to: 'in', pose: 'raise' }, { d: 0.35, pose: 'cut', snap: 0.06, fn: () => banner('KAL-YEO', 0.5) }]);
-  if (who === 0) document.getElementById('mash').classList.add('on');
+  if (who === 0 || (P2C.on && !NET.on)) document.getElementById('mash').classList.add('on');
+  NET.ev('mash', [who, 1]);
 }
 function mashPress() { if (COUNT && COUNT.who === 0 && !COUNT.rec) { COUNT.fill = Math.min(1, COUNT.fill + 1 / COUNT.need); if (COUNT.fill >= 0.999) recover(); } }
 function recover() {
@@ -3825,6 +4152,9 @@ function updateCount(dt) {
       document.getElementById('mashT').textContent = Math.max(0, Math.ceil(7 - C.t));
       if (C.fill >= 1) recover();
       if (SIM.bot) { if (C.botRec == null) C.botRec = Math.random() < 0.3 + 0.65 * (state.tot / 100); if (C.botRec && C.t >= C.aiAt) recover(); }
+    } else if (P2C.on) {
+      C.fill = Math.max(0, C.fill - dt * 0.05);
+      if (!NET.on) { document.getElementById('mashFill').style.width = (C.fill * 100).toFixed(1) + '%'; document.getElementById('mashT').textContent = Math.max(0, Math.ceil(7 - C.t)); }
     } else if (C.aiRec && C.t >= C.aiAt) recover();
   }
   const n = Math.floor(C.t) + 1;
@@ -3975,7 +4305,8 @@ function endMatchCeremony(why, forced) {
     later(7.2, () => final ? playHighlights(hlPick(null, 4), L('FİNAL · MAÇ ÖZETİ', 'FINAL · MATCH HIGHLIGHTS'), () => tourAfterMatch(win)) : tourAfterMatch(win));
     return;
   }
-  const got = GAME.mode === 'match' && !SIM.run ? addCoins(win === 0 ? ({ easy: 15, medium: 25, hard: 40 })[GAME.qlv] || 15 : 5) : '';
+  const got = GAME.mode === 'match' && !SIM.run && !P2C.on ? addCoins(win === 0 ? ({ easy: 15, medium: 25, hard: 40 })[GAME.qlv] || 15 : 5) : '';
+  if (P2C.on) { const w = NM(win); later(7.2, () => { NET.ev('end', [w + L(' kazandı · ', ' wins · ') + sub]); showMenu(w + L(' kazandı · ', ' wins · ') + sub); if (NET.on) openLobby(); }); return; }
   later(7.2, () => showMenu((win === 0 ? 'Maçı kazandın · ' : 'Maçı kaybettin · ') + sub + (got ? ' · ' + got : '')));
 }
 document.querySelectorAll('#menu [data-mode]').forEach(b => b.addEventListener('click', () => startMode(b.dataset.mode, b.dataset.lv)));
@@ -4442,7 +4773,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
