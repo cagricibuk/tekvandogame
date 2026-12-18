@@ -397,7 +397,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Kalk!', 'Get up!'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
     // match flow
@@ -2338,18 +2338,22 @@ addEventListener('keyup', e => { keyUp(e.key.toLowerCase()); if (e.key === ' ' &
 // --- gamepad (standard mapping): d-pad / left stick = arrows, A = arka ayak, X = ön ayak, B = dönüş,
 // Y = stance, LB / LT = blok, RB = dash (stick direction), Start = menü
 const pad = { fromPad: false };
-const PAD_MAP = { 0: 'k', 2: 'j', 1: 'l', 3: 'i', 4: ' ', 6: ' ', 5: 'u', 7: 'dash', 9: 'escape', 8: 'escape', 12: 'arrowup', 13: 'arrowdown', 14: 'arrowleft', 15: 'arrowright' };
+const PAD_MAP = { 0: 'k', 2: 'j', 1: 'l', 3: 'i', 4: 'blockhi', 6: 'blocklo', 5: 'u', 7: 'dash', 9: 'escape', 8: 'escape', 12: 'arrowup', 13: 'arrowdown', 14: 'arrowleft', 15: 'arrowright' };
 let padPrev = {};
 function pollPad() {
   if (!navigator.getGamepads || ED.on) return;
   let gp = null; for (const p of navigator.getGamepads()) if (p && p.connected) { gp = p; break; }
   if (!!gp !== padOn) setPad(!!gp, gp);
-  if (!gp) { if (Object.keys(padPrev).length) { for (const k in padPrev) keyUp(k); padPrev = {}; } return; }
+  if (!gp) { pad.blockLvl = null; if (Object.keys(padPrev).length) { for (const k in padPrev) keyUp(k); padPrev = {}; } return; }
   const now = {};
   for (const i in PAD_MAP) if (gp.buttons[i] && gp.buttons[i].pressed) now[PAD_MAP[i]] = true;
   const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
   if (ax > 0.5) now.arrowright = true; if (ax < -0.5) now.arrowleft = true;
   if (ay < -0.55) now.arrowup = true; if (ay > 0.55) now.arrowdown = true;
+  // L1 / LB: high guard (head), L2 / LT: low guard (body), whatever the stick says; both held: high wins
+  pad.blockLvl = now.blockhi ? 1 : now.blocklo ? 0.5 : null;
+  if (now.blockhi || now.blocklo) now[' '] = true;
+  delete now.blockhi; delete now.blocklo;
   // directions first, so a button pressed together with the stick reads the direction
   for (const k of [...new Set([...Object.keys(now), ...Object.keys(padPrev)])].sort((x, y) => y.startsWith('arrow') - x.startsWith('arrow'))) {
     if (now[k] && !padPrev[k]) { pad.fromPad = true; keyDown(k, false); }
@@ -2365,7 +2369,7 @@ function setPad(on, gp) {
 }
 const INFO_KEYS = document.getElementById('info').innerHTML;
 document.getElementById('helpTxt').innerHTML = INFO_KEYS;
-const INFO_PAD = `<b>Sol çubuk / D-pad</b> adım · iki kez it: <b>dash</b> · <b>RT</b> dash<br><b>LB</b> blok (basılı) · bırak: gövde · <b>↑</b> kafa · <b>Y</b> stance<br><b>A</b> arka ayak · <b>X</b> ön ayak · <b>B</b> dönüş<br>Arka ayak: <b>A</b> dollyo · <b>↑+A</b> kafa dollyo · <b>↓+A</b> ap<br>Ön ayak: <b>X</b> dollyo · <b>↓+X</b> yop · <b>↑+X</b> naeryo<br>İki ayak: <b>A+X</b> makas (<b>↑</b> kafa) · <b>←+X</b> ardından <b>B</b>: havada dwi<br>Yumruk (gövde, 1 puan): <b>RB</b> ön el · <b>↓+RB</b> arka el · İleri dash + <b>X</b>: itme tekmesi<br>Dönüş: <b>B</b> dwi · <b>↑+B</b> pantetolyo · <b>X+B</b> tornado<br>Tekmede <b>→</b> üstüne giderek, <b>←</b> kaçarak · zincir: tekme sürerken bas<br>Düşerek: <b>A+B</b> dwi · <b>↑+A+B</b> pantetolyo (tutmazsa gam-jeom)<br>Alanı terk etmek / düşmek: gam-jeom (son 10 sn: rakibe 2 puan)<br>Kritik (aynı stance): rakibin arka ayak tekmesine dwi / pantetolyo, yop chagisine naeryo → hakem sayar<br>Tuşu <b>basılı tut, bırak</b>: güçlü vuruş (sersemletebilir)<br>Puan için temiz temas gerekir · dönerek tekmeler zor`;
+const INFO_PAD = `<b>Sol çubuk / D-pad</b> adım · iki kez it: <b>dash</b> · <b>RT</b> dash<br><b>L1 / LB</b> üst blok (kafa) · <b>L2 / LT</b> alt blok (gövde) · <b>Y</b> stance<br><b>A</b> arka ayak · <b>X</b> ön ayak · <b>B</b> dönüş<br>Arka ayak: <b>A</b> dollyo · <b>↑+A</b> kafa dollyo · <b>↓+A</b> ap<br>Ön ayak: <b>X</b> dollyo · <b>↓+X</b> yop · <b>↑+X</b> naeryo<br>İki ayak: <b>A+X</b> makas (<b>↑</b> kafa) · <b>←+X</b> ardından <b>B</b>: havada dwi<br>Yumruk (gövde, 1 puan): <b>RB</b> ön el · <b>↓+RB</b> arka el · İleri dash + <b>X</b>: itme tekmesi<br>Dönüş: <b>B</b> dwi · <b>↑+B</b> pantetolyo · <b>X+B</b> tornado<br>Tekmede <b>→</b> üstüne giderek, <b>←</b> kaçarak · zincir: tekme sürerken bas<br>Düşerek: <b>A+B</b> dwi · <b>↑+A+B</b> pantetolyo (tutmazsa gam-jeom)<br>Alanı terk etmek / düşmek: gam-jeom (son 10 sn: rakibe 2 puan)<br>Kritik (aynı stance): rakibin arka ayak tekmesine dwi / pantetolyo, yop chagisine naeryo → hakem sayar<br>Tuşu <b>basılı tut, bırak</b>: güçlü vuruş (sersemletebilir)<br>Puan için temiz temas gerekir · dönerek tekmeler zor`;
 // keep keyboard focus on the game after using the bar (Space must block, not press a button)
 document.getElementById('bar').addEventListener('click', () => setTimeout(() => document.activeElement && document.activeElement.blur && document.activeElement.blur(), 0));
 document.getElementById('tech').addEventListener('change', (e) => e.target.blur());
@@ -3135,7 +3139,7 @@ function tick(dt) {
     const blocking = act && !!keys[' '] && state.st > 0;
     state.blockW = Math.max(0, Math.min(1, state.blockW + (blocking ? dt / 0.07 : -dt / 0.12)));
     if (blocking) {
-      const want = keys.arrowup ? 1 : 0.5;
+      const want = pad.blockLvl != null ? pad.blockLvl : keys.arrowup ? 1 : 0.5;
       state.blockLvl += (want - state.blockLvl) * Math.min(1, dt * 18);
       setTxt('last', 'Blok · ' + BLOCK_NAME[blockBand(state.blockLvl)]);
     }
