@@ -1228,7 +1228,7 @@ function buildGear(R, red) {
     const mat = o.material.clone(); mat.side = THREE.FrontSide; mat.metalness = 0.05; mat.metalnessMap = null;
     if (red && GEAR.red[o.name]) mat.map = GEAR.red[o.name];
     const sm = new THREE.SkinnedMesh(g, mat);
-    sm.name = 'gear_' + o.name; sm.frustumCulled = false; sm.castShadow = !o.name.startsWith('glove'); sm.receiveShadow = true;
+    sm.name = 'gear_' + o.name; sm.frustumCulled = false; sm.castShadow = !MOBILE && !o.name.startsWith('glove'); sm.receiveShadow = true;
     R.mesh.parent.add(sm); sm.position.copy(R.mesh.position); sm.quaternion.copy(R.mesh.quaternion); sm.scale.copy(R.mesh.scale);
     sm.bind(R.mesh.skeleton, R.mesh.bindMatrix);
     R.gear.push(sm);
@@ -2332,6 +2332,7 @@ const SIMAPI = {
   },
 };
 function oppCheckHit(dt, pose, look) {
+  if (!KICKS[O.kick].punch && !O.hitDone && O.t < KICKS[O.kick].hit[1]) { const j = legJammed(P2, O.leg, P1); if (j) { jamReact(1, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = O.leg, PU = KICKS[O.kick].punch, A = segA(P2, s, O.kick), T = segT(P2, s, O.kick), pv = O.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P1), PU);
   if (!c && !O.contact) return false;
@@ -2348,7 +2349,7 @@ function updateOpponent(dt, t, ai) {
   if (O.stun > 0) O.stun -= dt;
   if (ai && !(O.stun > 0)) { if (P2C.on) p2Think(); else aiThink(dt); }
   let pose;
-  if (O.kick && !O.hitDone && O.t < KICKS[O.kick].hit[0] && O.t > 0.04 && tooClose(O.kick, O.w || 0, opp.position.x - fighter.position.x, 0, 0.08)) tangle(1);
+
   if (O.kick) {
     let tn = O.t + dt * O.ks;
     if (O.downHold && KICKS[O.kick].holdT != null) tn = Math.min(tn, KICKS[O.kick].holdT);
@@ -2846,25 +2847,108 @@ function kickReach(name, w = 0) {
 }
 const TOO_CLOSE = 0.14;     // the foot may reach this far past the opponent's centre line (the front of the protector); any further is inside them
 function tooClose(name, w, d, travel, extra = 0) { const K = KICKS[name]; return !K.reach && !K.punch && !K.pushKick && d < kickReach(name, w) + travel - TOO_CLOSE - extra; }
-// the distance closed while the kick was still winding up: the legs and bodies run into each other, nobody scores
-function tangle(side) {
-  const mid = V((fighter.position.x + opp.position.x) / 2, 1.0, 0.05);
-  if (side === 0) cancelKick(0.42); else cancelOppKick(0.42);
-  simRes(side, 'jam');
-  playerReact(false, side !== 0); oppReact(false, side === 0);
-  SLIDE[0] += 0.16; SLIDE[1] += 0.16;
-  VFX.impact(mid, 0.4, 'block'); shake(0.12);
-  if (typeof SND !== 'undefined' && SND.pad) SND.pad('block', 0.6);
-  say(L('Takıldılar · tekme açılamadı', 'Tangled up · the kick never opened'));
+// ---------- bodies that bump: a light physical layer on top of the animation ----------
+// Each fighter is a set of capsules (trunk, head, thighs, shins, feet, upper arms, forearms) rebuilt from the bones
+// every frame. Where the two sets overlap, the closing speed and the overlap become impulses: the upper body tips
+// away on a spring (spine, chest and neck), the whole fighter is shoved back and steps to keep balance, and a leg
+// that runs into the other body before its kick has opened is stopped there — the kick does not complete.
+const RG = [{ b: V(), bv: V(), vx: 0, vz: 0, prev: null, hold: 0 }, { b: V(), bv: V(), vx: 0, vz: 0, prev: null, hold: 0 }];
+const RGP = [['hips', 'neck', 0.165, 1, 't'], ['head', 'head', 0.12, 0.8, 'h'],
+  ['thighL', 'shinL', 0.08, 0.6, 'lLt'], ['shinL', 'footL', 0.06, 0.45, 'lLs'], ['footL', 'toeL', 0.045, 0.3, 'lLf'],
+  ['thighR', 'shinR', 0.08, 0.6, 'lRt'], ['shinR', 'footR', 0.06, 0.45, 'lRs'], ['footR', 'toeR', 0.045, 0.3, 'lRf'],
+  ['upperL', 'foreL', 0.05, 0.3, 'a'], ['foreL', 'handL', 0.045, 0.25, 'a'], ['upperR', 'foreR', 0.05, 0.3, 'a'], ['foreR', 'handR', 0.045, 0.25, 'a']];
+function rgParts(R) {
+  return RGP.map(([a, b, r, w, k]) => {
+    const p = R.B[a].getWorldPosition(V()), q = a === b ? p.clone().add(V(0, 0.14, 0)) : R.B[b].getWorldPosition(V());
+    return { p, q, r, w, k, c: p.clone().add(q).multiplyScalar(0.5) };
+  });
+}
+// knee or shin of the kicking leg already inside the other trunk: the leg cannot open, whatever the foot touches
+function legJammed(Ra, leg, Rt) {
+  const t = rgParts(Rt)[0];
+  // the thigh and the knee half of the shin only: the lower shin and the foot touching the protector is a kick landing
+  for (const [a, b, r, f] of [['thigh' + leg, 'shin' + leg, 0.08, 1], ['shin' + leg, 'foot' + leg, 0.06, 0.4]]) {
+    const p0 = Ra.B[a].getWorldPosition(V()), p1 = p0.clone().lerp(Ra.B[b].getWorldPosition(V()), f);
+    const r2 = segSeg(p0, p1, t.p, t.q);
+    if (r2.d < r + t.r - 0.015) return r2;
+  }
+  return null;
+}
+function jamReact(kick, at) {
+  if (kick === 0) cancelKick(0.38); else cancelOppKick(0.38);
+  simRes(kick, 'jam');
+  const n = V(kick ? -1 : 1, 0, 0);
+  RG[kick].bv.addScaledVector(n, -2.6); RG[1 - kick].bv.addScaledVector(n, 2.0);
+  RG[kick].vx += kick ? 0.7 : -0.7; RG[1 - kick].vx += kick ? -0.5 : 0.5;
+  if (kick === 0) playerReact(false, true); else oppReact(false, true);
+  VFX.impact(at, 0.35, 'block');
+  if (!SIM.run) say(L('Takıldılar · tekme açılamadı', 'Tangled up · the kick never opened'));
+}
+function rgStep(dt) {
+  if (!B.hips || !P2.B.hips || dt <= 0) return;
+  const live = (GAME.mode === 'match' || GAME.mode === 'dummy') && !isDown(0) && !isDown(1) && !GAME.sep && !HL.play;
+  const near = Math.abs(opp.position.x - fighter.position.x) < 1.9;
+  const A = rgParts(P1), Bp = rgParts(P2);
+  const vel = (R, parts) => { const v = parts.map((x, i) => R.prev ? x.c.clone().sub(R.prev[i]).divideScalar(dt) : V()); R.prev = parts.map(x => x.c); return v; };
+  const va = vel(RG[0], A), vb = vel(RG[1], Bp);
+  if (live && near) {
+    const hipA = B.hips.getWorldPosition(V()).y, hipB = P2.B.hips.getWorldPosition(V()).y;
+    for (let i = 0; i < A.length; i++) for (let j = 0; j < Bp.length; j++) {
+      const a = A[i], b = Bp[j];
+      if (a.k === 'a' && b.k === 'a') continue;                        // gloves touching gloves: nothing to push
+      const r = segSeg(a.p, a.q, b.p, b.q), lim = a.r + b.r;
+      if (r.d >= lim) continue;
+      const depth = lim - r.d, n = r.c2.clone().sub(r.c1); n.y *= 0.3; if (n.lengthSq() < 1e-8) n.set(1, 0, 0); n.normalize();
+      const close = Math.max(0, va[i].clone().sub(vb[j]).dot(n));
+      const J = close * 0.3 + depth * 14 * dt * 60 * 0.06;              // a bump (closing speed) plus a steady push out of the overlap
+      const hfA = a.k === 't' || a.k === 'h' ? clamp((r.c1.y - hipA) / 0.7, 0.2, 1.2) : 0.15, hfB = b.k === 't' || b.k === 'h' ? clamp((r.c2.y - hipB) / 0.7, 0.2, 1.2) : 0.15;
+      const mA = a.w * b.w;
+      RG[0].bv.addScaledVector(n, -J * hfA * mA * 4); RG[1].bv.addScaledVector(n, J * hfB * mA * 4);
+      RG[0].vx -= n.x * J * 0.5 * mA; RG[1].vx += n.x * J * 0.5 * mA; RG[0].vz -= n.z * J * 0.2 * mA; RG[1].vz += n.z * J * 0.2 * mA;
+      // a kicking leg that meets the other body before the kick has opened: it stops there (see also legJammed)
+      for (const [side, part, other] of [[0, a, b], [1, b, a]]) {
+        const st = side ? O : state, kk = st.kick, K = kk && KICKS[kk];
+        if (!K || K.punch || st.hitDone || st.t < 0.05) continue;
+        const legK = (side ? 'l' + (O.leg || K.leg || 'R') : 'l' + state.leg);
+        if (!part.k.startsWith(legK) || (other.k !== 't' && other.k !== 'h')) continue;      // legs brushing legs don't stop a kick
+        // knee or shin into the body (too close for the foot to arrive) before the hit; the foot itself is the scoring check's business
+        if (part.k.endsWith('f') || part.k.endsWith('s') || st.t >= K.hit[1]) continue;      // thigh (knee) only; the shin's jam is judged near the knee in legJammed
+        if (close < 0.4 && depth < 0.03) continue;
+        jamReact(side, r.c1.clone().lerp(r.c2, 0.5)); break;
+      }
+    }
+  }
+  // springs: the lean comes back, the shove dies out in a couple of steps
+  for (let s = 0; s < 2; s++) {
+    const g = RG[s];
+    g.bv.addScaledVector(g.b, -75 * dt).multiplyScalar(Math.exp(-9 * dt)); g.bv.y = 0;
+    g.b.addScaledVector(g.bv, dt); g.b.y = 0; if (g.b.length() > 0.42) g.b.setLength(0.42);
+    const k = Math.exp(-5.5 * dt); g.vx = clamp(g.vx, -1.6, 1.6) * k; g.vz = clamp(g.vz, -0.6, 0.6) * k;
+  }
+  if (live) {
+    fighter.position.x += RG[0].vx * dt; opp.position.x += RG[1].vx * dt;
+    fighter.position.x = Math.max(COURT_X - 3.75, fighter.position.x); opp.position.x = Math.min(COURT_X + 3.75, opp.position.x);
+  }
+  rgBend(P1, RG[0].b); rgBend(P2, RG[1].b);
+}
+// tip the upper body by a world-space lean (radians, direction = where it tips to): spine, chest and neck share it
+const _rq1 = new THREE.Quaternion(), _rq2 = new THREE.Quaternion();
+function rgBend(R, lean) {
+  const a = lean.length(); if (a < 0.002) return;
+  const axis = V(lean.z, 0, -lean.x).normalize();
+  for (const [bn, f] of [['spine', 0.4], ['chest', 0.35], ['neck', 0.25]]) {
+    const b = R.B[bn]; if (!b) continue;
+    b.parent.getWorldQuaternion(_rq1);
+    _rq2.setFromAxisAngle(axis, a * f);
+    const loc = _rq1.clone().invert().multiply(_rq2).multiply(_rq1);
+    b.quaternion.premultiply(loc); b.updateMatrixWorld(true);
+  }
 }
 function startKick(name, w = 0, mv = curMove(), charge = 0) {
   if (!B.hips || !KICKS[name]) return;
   if (PK.locked(name) && GAME.mode === 'match') { tiredMsg(L('Bu teknik kilitli · yetenek ağacından aç', 'Locked technique · unlock it in the skill tree')); return; }
   if (state.kick) { state.queued = { name, w, mv, charge }; return true; }         // input buffer → chained on recovery
   if (state.st < 4) { tiredMsg('Stamina bitti — dur ve nefeslen'); return; }
-  // inside this kick's own range there is no room to open the leg: it is not thrown
-  if (!(state.stance < 0 && KICKS[name].turn) && GAME.mode !== 'editor' && tooClose(name, PAIRS[name] ? w : 0, opp.position.x - fighter.position.x, mv ? TRAVEL[mv] : 0)) {
-    tiredMsg(L(`Çok yakın · ${KICKS[name].name} açılmaz`, `Too close · no room for ${KICKS[name].name}`)); return; }
   const sp = KICKS[name].rekick ? { n: 0, speed: 1, cost: 1, power: 1 } : spamOf(state.spamLog || (state.spamLog = []), name, time);
   const cost = (kickCost(name, PAIRS[name] ? w : 0, mv) + (state.chaining ? STAM.chain : 0) + 8 * charge) * PK.cost * sp.cost;
   // not enough stamina: the kick still comes out, but slower and lower
@@ -3412,6 +3496,7 @@ function trackContact(C, c, dt, done) {
   return C.z && (!c || C.age >= 0.07 || done);
 }
 function checkHit(kickName, dt, pose, look) {
+  if (!KICKS[kickName].punch && !state.hitDone && state.t < KICKS[kickName].hit[1]) { const j = legJammed(P1, state.leg, P2); if (j) { jamReact(0, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = state.leg, PU = KICKS[kickName].punch, A = segA(P1, s, kickName), T = segT(P1, s, kickName);
   const pv = state.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P2), PU);
@@ -3472,7 +3557,7 @@ function frame(dt) {
 // what a 1080p window does; in 'auto' the scale also follows the measured frame time, down and back up ----------
 // Phones: the old rule compared against the best frame time it had seen, so a phone that was slow from the very first
 // frame looked like "a 30 Hz screen" and never stepped down. Now the goal is a fixed 60 fps.
-const AQ = { lvl: 0, scale: 1, win: 0, n: 0, good: 0, cool: 0, last: 0, target: 1 / 60, fps: 0 };
+const AQ = { lvl: 0, scale: 1, win: 0, n: 0, good: 0, cool: 0, last: 0, target: 1 / 60, fps: 0, jsT: 0, drT: 0 };
 const PIX = [2.4e6, 1.6e6, 1.0e6, 0.75e6];     // pixels per frame for high / mid / low / lowest (1080p = 2.07 M)
 function targetPR(w, h) {
   const cap = Math.min(devicePixelRatio || 1, MOBILE ? 1.25 : 1.5);
@@ -3510,7 +3595,7 @@ function fpsShow() {
   let el = document.getElementById('fpsTxt');
   if (!el) { el = document.createElement('div'); el.id = 'fpsTxt'; document.body.appendChild(el); }
   el.style.display = SET.fps ? 'block' : 'none';
-  el.textContent = `${Math.round(AQ.fps)} fps · ${['yüksek', 'orta', 'düşük', 'en düşük'][AQ.lvl]} · %${Math.round(AQ.scale * 100)} · ${Math.round(renderer.domElement.width)}×${Math.round(renderer.domElement.height)}`;
+  el.textContent = `${Math.round(AQ.fps)} fps · ${['yüksek', 'orta', 'düşük', 'en düşük'][AQ.lvl]} · %${Math.round(AQ.scale * 100)} · ${Math.round(renderer.domElement.width)}×${Math.round(renderer.domElement.height)} · oyun ${AQ.jsT.toFixed(1)} ms · çizim ${AQ.drT.toFixed(1)} ms`;
 }
 // a phone starts one step down; the measured frame time takes it from there
 if (MOBILE && SET.quality === 'auto') setTimeout(() => setQuality(1), 0);
@@ -4089,10 +4174,14 @@ function loop() {
   if (GAME.paused && GAME.mode !== 'menu') { frame(dt); POST.render(); requestAnimationFrame(loop); return; }   // paused match: frozen
   if (HL.play) { hlStep(dt); POST.render(); requestAnimationFrame(loop); return; }
   if (NET.guest) { NET.step(dt); frame(dt); hud(); POST.render(); requestAnimationFrame(loop); return; }
+  const t0 = performance.now();
   tick(dt); NET.tick();
   autoQuality();
   frame(first ? 0 : dt); first = false;
+  const t1 = performance.now();
   POST.render();
+  const t2 = performance.now();
+  AQ.jsT = AQ.jsT * 0.95 + (t1 - t0) * 0.05; AQ.drT = AQ.drT * 0.95 + (t2 - t1) * 0.05;     // game logic vs. issuing the draw (ms, smoothed)
   requestAnimationFrame(loop);
 }
 // one step of game logic (no drawing) — the simulator calls this directly, many times per second
@@ -4125,8 +4214,7 @@ function tick(dt) {
   updateReferee(dt, time); if (!SIM.run) updateCoaches(dt, time); cerUpdate(dt);
   const lookAt = oppLook();
   let pose;
-  if (state.kick && !state.hitDone && state.t < KICKS[state.kick].hit[0] && state.t > 0.04 && GAME.mode === 'match'
-      && tooClose(state.kick, state.w, opp.position.x - fighter.position.x, 0, 0.08)) tangle(0);
+
   if (state.kick) {
     let tn = state.t + dt * state.kspeed;
     if (state.downHold && KICKS[state.kick].holdT != null) tn = Math.min(tn, KICKS[state.kick].holdT);
@@ -4261,6 +4349,7 @@ function tick(dt) {
   updatePlayerZones();
   state.prevFoot = state.kick ? [segA(P1, state.leg, state.kick), segT(P1, state.leg, state.kick)] : null;
   checkClash();
+  rgStep(dt);
   if (SET.showHB && !HL.play) hbDraw([P1, P2], null); else if (!HBE.on) HBV.group.visible = false;
   slideApart(dt);
   bodyCollide();
@@ -5759,7 +5848,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
