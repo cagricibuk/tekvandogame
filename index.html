@@ -1513,7 +1513,7 @@ const META = {
 };
 for (const k in KICKS) if (META[k]) Object.assign(KICKS[k], { name: META[k].name, sub: META[k].sub, leg: META[k].leg, adv: KICKS[k].adv || 0 });
 let DEFAULTS;
-const STORE = 'tkd-kicks-v3';
+const STORE = 'tkd-kicks-v4', STORE_OLD = 'tkd-kicks-v3';
 const validKick = (k) => k && Array.isArray(k.keys) && k.keys.length >= 2 && k.keys.every(x => typeof x.t === 'number' && x.p && x.p.hip && x.p.fL && x.p.fR && x.p.hL && x.p.hR) && Array.isArray(k.hit);
 function loadKicks(obj) {
   let n = 0;
@@ -1815,14 +1815,20 @@ for (const k in MOCAP) {
 }
 delete KICKS.spin_dollyo;
 DEFAULTS = clone(KICKS);
+// Editor edits are kept per kick together with a fingerprint of the default they were made on. When that default
+// changes (a new mocap take, a fix), the old edit is dropped instead of silently covering the new version.
+const kHash = (o) => { const t = JSON.stringify(o); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const DEF_HASH = {}; for (const k in DEFAULTS) DEF_HASH[k] = kHash(DEFAULTS[k]);
 try {
-  const sv = JSON.parse(localStorage.getItem(STORE) || 'null');
-  if (sv && sv.tornado && !sv.tornado.endSwitch) delete sv.tornado;   // drop the old front-first tornado
-  if (sv) delete sv.spin_dollyo;                                       // removed technique
-  if (sv) for (const k of ['makas', 'makas_head']) if (sv[k] && !sv[k].v2) delete sv[k];   // old makas → smoothed v2
-  if (sv) for (const k in MOCAP) if (sv[k] && !sv[k].mocap) delete sv[k];
-  if (sv && sv.dwi_jump && sv.dwi_jump.mocap) delete sv.dwi_jump;   // the jumping dwi is hand-made again                    // hand-made versions give way to the mocap
-  if (sv) loadKicks(sv);
+  let sv = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (!sv) {                                       // v3 saved every kick, frozen as it was: keep only the kicks made in the editor
+    const old = JSON.parse(localStorage.getItem(STORE_OLD) || 'null');
+    if (old) { sv = {}; for (const k in old) if (!DEFAULTS[k]) sv[k] = old[k]; localStorage.removeItem(STORE_OLD); }
+  }
+  if (sv) {
+    for (const k in sv) if (DEFAULTS[k] && (!sv[k] || sv[k].baseHash !== DEF_HASH[k])) delete sv[k];
+    loadKicks(sv);
+  }
 } catch (e) {}
 // ---- repeat kicks without putting the foot down (ön ayak dollyo, yop, ap, dollyo): after the hit the knee comes
 // back to the chamber and the same leg fires again. Built on first use from the kick's own keys (chamber → extension
@@ -1861,7 +1867,14 @@ function spamOf(log, name, now) {
   return { n, speed: Math.max(0.72, 1 - 0.12 * x), cost: 1 + 0.45 * x, power: Math.max(0.5, 1 - 0.2 * x) };
 }
 let saveT;
-function saveKicks() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(KICKS)); } catch (e) {} }, 250); }
+function saveKicks() { clearTimeout(saveT); saveT = setTimeout(() => { try {
+  const out = {};
+  for (const k in KICKS) {                          // only what differs from the defaults, stamped with the default it was made on
+    if (DEFAULTS[k]) { const { baseHash, ...rest } = KICKS[k]; if (kHash(rest) === DEF_HASH[k]) continue; out[k] = Object.assign({}, rest, { baseHash: DEF_HASH[k] }); }
+    else out[k] = KICKS[k];
+  }
+  localStorage.setItem(STORE, JSON.stringify(out));
+} catch (e) {} }, 250); }
 function samplePose(kick, t) {
   const K = kick.keys;
   let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++;
