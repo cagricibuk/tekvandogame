@@ -859,7 +859,7 @@ const LOOKS = [
   { id: 'B', tr: 'Siyahi / Afrika kökenli', en: 'Black / African descent' }, { id: 'M', tr: 'Orta Doğulu', en: 'Middle Eastern' },
 ];
 // a fighter's look follows the country (weighted, but always the same for the same name), unless the player picked one
-const LOOK_BY = { A: ['KOR', 'CHN', 'JPN', 'THA', 'VIE', 'PHI'], M: ['EGY', 'JOR', 'KSA', 'UAE', 'MAR', 'TUN', 'IRI'], B: ['CIV'] };
+const LOOK_BY = { A: ['KOR', 'CHN', 'JPN', 'TPE', 'THA', 'VIE', 'PHI'], M: ['EGY', 'JOR', 'KSA', 'UAE', 'MAR', 'TUN', 'IRI'], B: ['CIV'] };
 const LOOK_MIX = { KAZ: { A: 0.6, N: 0.4 }, UZB: { A: 0.4, N: 0.6 }, TUR: { N: 0.7, M: 0.3 }, AZE: { N: 0.6, M: 0.4 }, IND: { N: 0.6, M: 0.4 },
   BRA: { N: 0.6, B: 0.4 }, USA: { N: 0.6, B: 0.4 }, FRA: { N: 0.65, B: 0.25, M: 0.1 }, GBR: { N: 0.7, B: 0.3 }, CAN: { N: 0.7, B: 0.2, A: 0.1 },
   DOM: { B: 0.6, N: 0.4 }, COL: { N: 0.8, B: 0.2 }, NED: { N: 0.8, B: 0.2 }, GER: { N: 0.85, M: 0.15 }, AUS: { N: 0.8, A: 0.2 } };
@@ -882,7 +882,7 @@ async function applyLook(R, id) {
 const GEAR = { src: null, red: {} };
 // fitting of each piece on top of the baked placement: offset (m), scale, rotation (°) about the piece's own centre.
 // The gloves share one setting (the right glove mirrors the left). Edited in the gear editor, kept per browser.
-const GEAR_DEF = { helmet: { p: [0, 0, 0], s: [1, 1, 1], r: [0, 0, 0] }, hogu: { p: [0, 0, 0], s: [1, 1, 1], r: [0, 0, 0] }, glove: { p: [0, 0, 0], s: [1, 1, 1], r: [0, 0, 0] } };
+const GEAR_DEF = { helmet: { p: [0, -0.018, 0], s: [0.845, 0.845, 0.845], r: [0, 0, 0] }, hogu: { p: [0, 0.084, 0.02], s: [1.025, 1.025, 1.025], r: [0, 0, 0] }, glove: { p: [-0.048, 0.01, 0], s: [1.25, 1.25, 0.91], r: [0, 0, 0] } };   // fitted in the gear editor
 const GEAR_KEY = 'tkd-gear-v1';
 let GEAR_ADJ = (() => { const d = JSON.parse(JSON.stringify(GEAR_DEF)); try { const v = JSON.parse(localStorage.getItem(GEAR_KEY)); if (v) for (const k in d) if (v[k]) d[k] = { p: v[k].p || d[k].p, s: v[k].s || d[k].s, r: v[k].r || d[k].r }; } catch {} return d; })();
 function gearMatrix(name, geo) {
