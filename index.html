@@ -101,6 +101,8 @@ body.hb #camBtn{display:none}
   #menu .lbl{grid-column:1/-1;margin:0}#menu .row3{grid-column:1/-1}
   .ovl .card{padding:12px;gap:8px}
 }
+@media (pointer: coarse){#camBtn{right:10px;top:62px}}
+#fpsTxt{position:fixed;left:8px;bottom:8px;z-index:9;font:600 11px/1.2 ui-monospace,monospace;color:#cfe3ff;background:rgba(10,14,22,.7);padding:4px 7px;border-radius:6px;pointer-events:none;display:none}
 #camBtn{position:fixed;right:56px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;font-size:17px;z-index:8;opacity:.8}
 body.ed #camBtn,body.ge #camBtn{display:none}
 #fsBtn{position:fixed;right:10px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;z-index:8;text-align:center;opacity:.8}
@@ -329,7 +331,8 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <label>Kamera<select id="sCam"><option value="side">Yandan (klasik)</option><option value="high">Üstten</option><option value="back">Oyuncunun arkası</option></select></label>
   <label class="chk"><input type="checkbox" id="sHB"> Hitboxları göster</label>
   <label>Raunt süresi<select id="sRound"><option value="60">1 dakika (hızlı)</option><option value="90">1,5 dakika</option><option value="120">2 dakika (WT resmi)</option></select></label>
-  <label>Grafik kalitesi<select id="sQual"><option value="auto">Otomatik (FPS'e göre)</option><option value="high">Yüksek</option><option value="mid">Orta</option><option value="low">Düşük</option></select></label>
+  <label>Grafik kalitesi<select id="sQual"><option value="auto">Otomatik (FPS'e göre)</option><option value="high">Yüksek</option><option value="mid">Orta</option><option value="low">Düşük</option><option value="lowest">En düşük (gölgesiz)</option></select></label>
+  <label class="chk"><input type="checkbox" id="sFps"> FPS göster</label>
   <label>Dokunmatik kontroller<select id="sTouch"><option value="auto">Otomatik (dokunmatik ekranda)</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
   <label class="chk"><input type="checkbox" id="sPost"> Işık efektleri (LED parlaması, renk tonu)</label>
   <label class="chk"><input type="checkbox" id="sShake"> Kamera sarsıntısı</label>
@@ -441,6 +444,7 @@ const canvas = document.getElementById('c');
 // the post chain renders into its own multisampled target, so the canvas itself only needs AA when the post chain is off
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: (() => { try { const q = JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; return q.quality === 'low' || q.post === false; } catch { return false; } })(), powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
+const MOBILE = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch { return false; } })();   // phones: lighter athlete mesh, one quality step down to start
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 // ---------- settings (kept in localStorage) ----------
@@ -477,7 +481,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['Salon', 'Hall'], ['Kamera', 'Camera'], ['Yandan (klasik)', 'Side (classic)'], ['Üstten', 'From above'], ['Oyuncunun arkası', 'Behind the player'], ['Otomatik (turnuvaya göre)', 'Automatic (by tournament)'], ['Kulüp salonu', 'Club gym'], ['Ulusal arena', 'National arena'], ['Dünya Şampiyonası', 'World Championships'], ['Karakter', 'Character'], ['dört sporcu · seçme ekranı', 'four athletes · pick one'], ['sevinç · saha girişi', 'celebrations · walk-ons'],
+    ['Kalk!', 'Get up!'], ['Salon', 'Hall'], ['En düşük (gölgesiz)', 'Lowest (no shadows)'], ['FPS göster', 'Show FPS'], ['Kamera', 'Camera'], ['Yandan (klasik)', 'Side (classic)'], ['Üstten', 'From above'], ['Oyuncunun arkası', 'Behind the player'], ['Otomatik (turnuvaya göre)', 'Automatic (by tournament)'], ['Kulüp salonu', 'Club gym'], ['Ulusal arena', 'National arena'], ['Dünya Şampiyonası', 'World Championships'], ['Karakter', 'Character'], ['dört sporcu · seçme ekranı', 'four athletes · pick one'], ['sevinç · saha girişi', 'celebrations · walk-ons'],
     ['Ekipman editörü', 'Gear editor'], ['Hitbox editörü', 'Hitbox editor'], ['yelek ve kask sensör bölgeleri', 'trunk protector and helmet sensor areas'], ['Hitboxları göster', 'Show hitboxes'], ['kask · hogu · eldiven yeri ve boyu', 'helmet · trunk protector · gloves: place and size'], ['KARAKTER', 'CHARACTER'], ['2 Oyuncu', '2 Players'], ['aynı ekranda karşılıklı', 'head to head on one screen'], ['Çevrimiçi', 'Online'], ['oda kur ya da koda katıl', 'host a room or join with a code'], ['çok yakında', 'coming soon'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
@@ -1234,7 +1238,7 @@ function buildGear(R, red) {
 const showGear = (R, on) => { R.gearOn = on; for (const m of R.gear || []) m.visible = on; };
 // each model is downloaded once; the second fighter and the two coaches are skeleton-aware clones
 const cloneG = (g) => ({ scene: skClone(g.scene) });
-Promise.all([fetchModel('athlete.json'), fetchModel('ref.json'), fetchModel('gear.json'),
+Promise.all([fetchModel(MOBILE ? 'athlete_lo.json' : 'athlete.json'), fetchModel('ref.json'), fetchModel('gear.json'),
   texLoad0('gear_helmetR0.jpg', true), texLoad0('gear_hoguR0.jpg', true)]).then(([a, c, gr, rh, rb]) => {
   const b = cloneG(a), d = cloneG(c), e = cloneG(c);
   setupRig(P1, a); setupRig(P2, b); setupRig(RF, c); setupRig(CB, d); setupRig(CR, e);
@@ -3466,33 +3470,50 @@ function frame(dt) {
 
 // ---------- resolution: a pixel budget instead of a fixed pixel ratio, so full screen on a big monitor costs about
 // what a 1080p window does; in 'auto' the scale also follows the measured frame time, down and back up ----------
-const AQ = { lvl: 0, scale: 1, win: 0, n: 0, best: 1 / 60, good: 0, cool: 0, last: 0 };
-const PIX = [2.4e6, 1.6e6, 1.0e6];            // pixels per frame for high / mid / low (1080p = 2.07 M)
+// Phones: the old rule compared against the best frame time it had seen, so a phone that was slow from the very first
+// frame looked like "a 30 Hz screen" and never stepped down. Now the goal is a fixed 60 fps.
+const AQ = { lvl: 0, scale: 1, win: 0, n: 0, good: 0, cool: 0, last: 0, target: 1 / 60, fps: 0 };
+const PIX = [2.4e6, 1.6e6, 1.0e6, 0.75e6];     // pixels per frame for high / mid / low / lowest (1080p = 2.07 M)
 function targetPR(w, h) {
-  const cap = Math.min(devicePixelRatio || 1, 1.5);
-  const fit = Math.sqrt(PIX[Math.min(AQ.lvl, 2)] / Math.max(1, w * h));
+  const cap = Math.min(devicePixelRatio || 1, MOBILE ? 1.25 : 1.5);
+  const fit = Math.sqrt(PIX[Math.min(AQ.lvl, 3)] / Math.max(1, w * h));
   return Math.max(0.35, Math.min(cap, fit) * AQ.scale);
 }
+// high: everything · mid: the same, smaller budget · low: no post effects, small shadow map · lowest: no shadows either
 function setQuality(lvl) {
+  lvl = Math.max(0, Math.min(3, lvl));
   if (lvl >= 2 && key.shadow.mapSize.x > 512) { key.shadow.mapSize.set(512, 512); key.shadow.map && key.shadow.map.dispose(); key.shadow.map = null; }
-  AQ.lvl = lvl; AQ.scale = 1; POST.on = lvl < 2; frame.w = 0;
+  if (lvl < 2 && key.shadow.mapSize.x < 1024) { key.shadow.mapSize.set(1024, 1024); key.shadow.map && key.shadow.map.dispose(); key.shadow.map = null; }
+  key.castShadow = lvl < 3;
+  AQ.lvl = lvl; AQ.scale = 1; POST.on = lvl < 2 && SET.post !== false; frame.w = 0;
 }
 function autoQuality() {
   const now = performance.now() / 1000, dt = now - (AQ.last || now); AQ.last = now;
-  if (SET.quality !== 'auto' || dt <= 0 || dt > 0.25 || document.hidden) return;   // paused, hidden or a hitch: no verdict
+  if (dt <= 0 || dt > 0.6 || document.hidden) return;   // paused, hidden or a long hitch: no verdict
   AQ.win += dt; AQ.n++;
   if (AQ.win < 0.75) return;
-  const avg = AQ.win / AQ.n; AQ.win = 0; AQ.n = 0;
-  AQ.best = Math.min(AQ.best * 1.002, avg);        // the display's own frame time, found from the smoothest stretches
+  const avg = AQ.win / AQ.n; AQ.win = 0; AQ.n = 0; AQ.fps = 1 / avg;
+  if (SET.fps) fpsShow();
+  if (SET.quality !== 'auto') return;
   AQ.cool = Math.max(0, AQ.cool - 0.75);
-  if (avg > AQ.best * 1.18 && !AQ.cool) {          // missing frames: render fewer pixels
-    if (AQ.scale > 0.56) AQ.scale = Math.max(0.55, AQ.scale * 0.85);
-    else if (AQ.lvl < 2) setQuality(AQ.lvl + 1);
-    AQ.good = 0; AQ.cool = 1.5; return;
+  if (avg > AQ.target * 1.15 && !AQ.cool) {        // under ~52 fps: first drop effects (cheap to lose), then pixels, then shadows
+    if (AQ.lvl < 2) setQuality(AQ.lvl + 1);
+    else if (AQ.scale > 0.66) AQ.scale = Math.max(0.65, AQ.scale * 0.88);
+    else if (AQ.lvl < 3) { const sc = AQ.scale; setQuality(3); AQ.scale = sc; }
+    else if (AQ.scale > 0.51) AQ.scale = Math.max(0.5, AQ.scale * 0.9);
+    AQ.good = 0; AQ.cool = 1.5; frame.w = 0; return;
   }
-  if (avg < AQ.best * 1.06) { if ((AQ.good += 0.75) >= 4 && AQ.scale < 1) { AQ.scale = Math.min(1, AQ.scale * 1.07); AQ.good = 0; AQ.cool = 1.5; } }
+  if (avg < AQ.target * 1.04) { if ((AQ.good += 0.75) >= 4 && AQ.scale < 1) { AQ.scale = Math.min(1, AQ.scale * 1.06); AQ.good = 0; AQ.cool = 1.5; } }
   else AQ.good = 0;
 }
+function fpsShow() {
+  let el = document.getElementById('fpsTxt');
+  if (!el) { el = document.createElement('div'); el.id = 'fpsTxt'; document.body.appendChild(el); }
+  el.style.display = SET.fps ? 'block' : 'none';
+  el.textContent = `${Math.round(AQ.fps)} fps · ${['yüksek', 'orta', 'düşük', 'en düşük'][AQ.lvl]} · %${Math.round(AQ.scale * 100)} · ${Math.round(renderer.domElement.width)}×${Math.round(renderer.domElement.height)}`;
+}
+// a phone starts one step down; the measured frame time takes it from there
+if (MOBILE && SET.quality === 'auto') setTimeout(() => setQuality(1), 0);
 // ---------- sound ----------
 // Web Audio, four buses (crowd, effects, fighters' voices, referee) under one master. Recorded sounds come from
 // sounds/manifest.json (several takes of one sound = picked at random, pitch nudged); anything not recorded yet is
@@ -5287,19 +5308,20 @@ document.querySelectorAll('#menu [data-mode]').forEach(b => b.addEventListener('
 // ---------- settings dialog ----------
 {
   const $ = (id) => document.getElementById(id);
-  const QL = { high: 0, mid: 1, low: 2 };
+  const QL = { high: 0, mid: 1, low: 2, lowest: 3 };
   const apply = () => {
     $('rdLen').textContent = SET.roundSec === 60 ? '1 dk' : SET.roundSec === 90 ? '1,5 dk' : '2 dk';
     if (SET.quality !== 'auto') setQuality(QL[SET.quality]);
   };
   $('setBtn').addEventListener('click', () => {
-    $('sHB').checked = !!SET.showHB; $('sArena').value = SET.arena || 'auto'; $('sCam').value = SET.cam || 'side'; $('sLang').value = SET.lang; $('sTouch').value = SET.touch; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power; $('sReplay').checked = SET.replay; $('sVolM').value = SET.volM; $('sVolC').value = SET.volC; $('sVolS').value = SET.volS;
+    $('sFps').checked = !!SET.fps; $('sHB').checked = !!SET.showHB; $('sArena').value = SET.arena || 'auto'; $('sCam').value = SET.cam || 'side'; $('sLang').value = SET.lang; $('sTouch').value = SET.touch; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power; $('sReplay').checked = SET.replay; $('sVolM').value = SET.volM; $('sVolC').value = SET.volC; $('sVolS').value = SET.volS;
     $('sets').classList.add('open'); setTimeout(() => $('sRound').focus(), 0);
   });
   const close = () => {
     const q = $('sQual').value, wasAuto = SET.quality === 'auto';
     Object.assign(SET, { roundSec: +$('sRound').value, quality: q, shake: $('sShake').checked, power: $('sPower').checked, replay: $('sReplay').checked, volM: +$('sVolM').value, volC: +$('sVolC').value, volS: +$('sVolS').value, post: $('sPost').checked });
-    if (q === 'auto' && !wasAuto) setQuality(0);
+    if (q === 'auto' && !wasAuto) setQuality(MOBILE ? 1 : 0);
+    SET.fps = $('sFps').checked; fpsShow();
     SET.showHB = $('sHB').checked; SET.arena = $('sArena').value; SET.cam = $('sCam').value; if (SET.arena !== 'auto' && GAME.mode === 'menu') setArena(SET.arena);
     const lang = $('sLang').value, relang = lang !== SET.lang; SET.lang = lang; SET.touch = $('sTouch').value; window.dispatchEvent(new Event('tkd-settings'));
     saveSet(); if (relang) { location.reload(); return; } apply(); $('sets').classList.remove('open'); $('setBtn').focus();
@@ -5737,7 +5759,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
