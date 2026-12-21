@@ -98,6 +98,8 @@ body.ge #gearEd{display:grid}body.ge #hud,body.ge #info,body.ge #touch,body.ge #
   #menu .lbl{grid-column:1/-1;margin:0}#menu .row3{grid-column:1/-1}
   .ovl .card{padding:12px;gap:8px}
 }
+#camBtn{position:fixed;right:56px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;font-size:17px;z-index:8;opacity:.8}
+body.ed #camBtn,body.ge #camBtn{display:none}
 #fsBtn{position:fixed;right:10px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;z-index:8;text-align:center;opacity:.8}
 body.fs #fsBtn{opacity:.45}
 #tapStart{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:radial-gradient(ellipse at center,#141a35,#05070f);text-align:center;cursor:pointer}
@@ -251,6 +253,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <button data-k="Escape" class="tpause" aria-label="Pause">❚❚</button>
 </div>
 <button id="fsBtn" aria-label="Full screen" title="Full screen">⛶</button>
+<button id="camBtn" aria-label="Kamera açısı" title="Kamera (C)">🎥</button>
 <div id="tapStart" role="button" aria-label="Start"><div><h1>TAEKWONDO<span>CHAMPION</span></h1><p data-t="tap"></p></div></div>
 <div id="rotate"><div><div>⟳</div><p data-t="rotate"></p><button id="rotOk" data-t="anyway"></button></div></div>
 <div id="menu" class="open" role="dialog" aria-label="Ana menü"><div class="box">
@@ -303,6 +306,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <h2>AYARLAR</h2>
   <label>Dil / Language<select id="sLang"><option value="en">English</option><option value="tr">Türkçe</option></select></label>
   <label>Salon<select id="sArena"><option value="auto">Otomatik (turnuvaya göre)</option><option value="club">Kulüp salonu</option><option value="national">Ulusal arena</option><option value="gp">Grand Prix</option><option value="world">Dünya Şampiyonası</option></select></label>
+  <label>Kamera<select id="sCam"><option value="side">Yandan (klasik)</option><option value="high">Üstten</option><option value="back">Oyuncunun arkası</option></select></label>
   <label>Raunt süresi<select id="sRound"><option value="60">1 dakika (hızlı)</option><option value="90">1,5 dakika</option><option value="120">2 dakika (WT resmi)</option></select></label>
   <label>Grafik kalitesi<select id="sQual"><option value="auto">Otomatik (FPS'e göre)</option><option value="high">Yüksek</option><option value="mid">Orta</option><option value="low">Düşük</option></select></label>
   <label>Dokunmatik kontroller<select id="sTouch"><option value="auto">Otomatik (dokunmatik ekranda)</option><option value="on">Açık</option><option value="off">Kapalı</option></select></label>
@@ -360,9 +364,14 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
       <label>İleri kayma (m)<input id="eAdv" type="number" step="0.05"></label>
     </div>
     <div class="row" style="margin-top:6px">
-      <label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input id="eTurn" type="checkbox" style="width:22px;min-height:22px"> Dönerek tekme (puan ×2)</label>
+      <label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input id="eTurn" type="checkbox" style="width:22px;min-height:22px"> Dönerek tekme (gövde 4 · kafa 5)</label>
       <label>Stamina maliyeti<input id="eCost" type="number" step="1" min="0" max="60"></label>
     </div>
+    <div class="row" style="margin-top:6px">
+      <label>Süre (s)<input id="eDur" type="number" step="0.01" min="0.1" max="5" title="Tekmenin toplam süresi: bütün keyler, vuruş penceresi ve iniş birlikte ölçeklenir"></label>
+      <label>Hız (%)<input id="eSpd" type="number" step="5" min="25" max="400" value="100" title="100 = olduğu gibi; 125 = %25 daha hızlı (süre kısalır)"></label>
+    </div>
+    <div class="row" style="margin-top:6px"><button id="eTrimA" title="Oynatma kafasından öncesini sil">✂ Baştan kırp (kafaya kadar)</button><button id="eTrimB" title="Oynatma kafasından sonrasını sil">Sondan kırp (kafadan sonra) ✂</button></div>
     <div class="row" style="margin-top:10px"><button id="eUndo">Geri al</button><button id="eRedo">İleri al</button><button id="eCopy">JSON kopyala</button><button id="eLoad">JSON yükle</button></div>
     <p class="hint">Bir küreye tıkla, gizmoyla sürükle. Oynatma kafası bir key üstünde değilse orada otomatik key oluşur. Sarı çizgi vuran ayağın yolu. Değişiklikler bu tarayıcıda saklanır ve oyunda hemen kullanılır.</p>
     <div class="row" style="margin-top:8px"><button id="edClose" style="flex:1">Oyuna dön</button></div>
@@ -447,7 +456,7 @@ const I18N = (() => {
     ['Çeyrek finalde elendin.', 'Knocked out in the quarterfinal.'], ['Yarı finalde elendin.', 'Knocked out in the semifinal.'], ['Finalde elendin.', 'Lost in the final.'],
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
-    ['Kalk!', 'Get up!'], ['Salon', 'Hall'], ['Otomatik (turnuvaya göre)', 'Automatic (by tournament)'], ['Kulüp salonu', 'Club gym'], ['Ulusal arena', 'National arena'], ['Dünya Şampiyonası', 'World Championships'], ['Karakter', 'Character'], ['dört sporcu · seçme ekranı', 'four athletes · pick one'], ['sevinç · saha girişi', 'celebrations · walk-ons'],
+    ['Kalk!', 'Get up!'], ['Salon', 'Hall'], ['Kamera', 'Camera'], ['Yandan (klasik)', 'Side (classic)'], ['Üstten', 'From above'], ['Oyuncunun arkası', 'Behind the player'], ['Otomatik (turnuvaya göre)', 'Automatic (by tournament)'], ['Kulüp salonu', 'Club gym'], ['Ulusal arena', 'National arena'], ['Dünya Şampiyonası', 'World Championships'], ['Karakter', 'Character'], ['dört sporcu · seçme ekranı', 'four athletes · pick one'], ['sevinç · saha girişi', 'celebrations · walk-ons'],
     ['Ekipman editörü', 'Gear editor'], ['kask · hogu · eldiven yeri ve boyu', 'helmet · trunk protector · gloves: place and size'], ['KARAKTER', 'CHARACTER'], ['2 Oyuncu', '2 Players'], ['aynı ekranda karşılıklı', 'head to head on one screen'], ['Çevrimiçi', 'Online'], ['oda kur ya da koda katıl', 'host a room or join with a code'], ['çok yakında', 'coming soon'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
@@ -492,7 +501,7 @@ const I18N = (() => {
     ['Tekme editörü', 'Kick editor'], ['Tekme', 'Kick'], ['Yeni tekme', 'New kick'], ['Varsayılana dön', 'Reset to default'], ['Tekmeyi sil', 'Delete kick'],
     ['Eklem tutamaçları', 'Joint handles'], ['Taşı (W)', 'Move (W)'], ['Döndür (E)', 'Rotate (E)'], ['Tekme ayarları', 'Kick settings'], ['Vuran bacak', 'Kicking leg'],
     ['Sağ (arka)', 'Right (rear)'], ['Sol (ön)', 'Left (front)'], ['Puan', 'Points'], ['Vuruş başı (s)', 'Hit start (s)'], ['Vuruş sonu (s)', 'Hit end (s)'],
-    ['İleri kayma (m)', 'Forward travel (m)'], ['Dönerek tekme (puan ×2)', 'Turning kick (points ×2)'], ['Stamina maliyeti', 'Stamina cost'], ['Geri al', 'Undo'], ['İleri al', 'Redo'],
+    ['İleri kayma (m)', 'Forward travel (m)'], ['Dönerek tekme (gövde 4 · kafa 5)', 'Turning kick (trunk 4 · head 5)'], ['Süre (s)', 'Duration (s)'], ['Hız (%)', 'Speed (%)'], ['✂ Baştan kırp (kafaya kadar)', '✂ Trim start (up to playhead)'], ['Sondan kırp (kafadan sonra) ✂', 'Trim end (after playhead) ✂'], ['Stamina maliyeti', 'Stamina cost'], ['Geri al', 'Undo'], ['İleri al', 'Redo'],
     ['JSON kopyala', 'Copy JSON'], ['JSON yükle', 'Load JSON'], ['Kopyalandı ✓', 'Copied ✓'], ['Okunamadı:', 'Could not read:'], ['Yükle', 'Load'], ['Kapat', 'Close'],
     ['Bir küreye tıkla, gizmoyla sürükle. Oynatma kafası bir key üstünde değilse orada otomatik key oluşur. Sarı çizgi vuran ayağın yolu. Değişiklikler bu tarayıcıda saklanır ve oyunda hemen kullanılır.',
       'Click a sphere and drag it with the gizmo. If the playhead is not on a key, a key is created there. The yellow line is the kicking foot’s path. Changes are kept in this browser and used in the game at once.'],
@@ -1154,7 +1163,7 @@ async function applyLook(R, id) {
 const GEAR = { src: null, red: {} };
 // fitting of each piece on top of the baked placement: offset (m), scale, rotation (°) about the piece's own centre.
 // The gloves share one setting (the right glove mirrors the left). Edited in the gear editor, kept per browser.
-const GEAR_DEF = { helmet: { p: [0, -0.018, 0], s: [0.845, 0.845, 0.845], r: [0, 0, 0] }, hogu: { p: [0, 0.084, 0.02], s: [1.025, 1.025, 1.025], r: [0, 0, 0] }, glove: { p: [-0.048, 0.01, 0], s: [1.25, 1.25, 0.91], r: [0, 0, 0] } };   // fitted in the gear editor
+const GEAR_DEF = { helmet: { p: [0, -0.018, 0], s: [0.845, 0.845, 0.845], r: [0, 0, 0] }, hogu: { p: [0, 0.072, 0.004], s: [1, 1.145, 1.16], r: [5, 0, 0] }, glove: { p: [-0.048, 0.01, 0], s: [1.25, 1.25, 0.91], r: [0, 0, 0] } };   // fitted in the gear editor
 const GEAR_KEY = 'tkd-gear-v1';
 let GEAR_ADJ = (() => { const d = JSON.parse(JSON.stringify(GEAR_DEF)); try { const v = JSON.parse(localStorage.getItem(GEAR_KEY)); if (v) for (const k in d) if (v[k]) d[k] = { p: v[k].p || d[k].p, s: v[k].s || d[k].s, r: v[k].r || d[k].r }; } catch {} return d; })();
 function gearMatrix(name, geo) {
@@ -2298,9 +2307,10 @@ function updateOpponent(dt, t, ai) {
     if (!O.hitDone && ((O.t >= K.hit[0] && O.t <= K.hit[1]) || O.contact)) { const mp = mirrorPose(pose); applyPose(mp, look, P2); O.hitDone = oppCheckHit(dt, mp, look); }
     if (O.t >= K.dur) {
       const adv = K.adv || 0;
-      opp.position.x = Math.max(fighter.position.x + 0.62, opp.position.x - adv);
+      opp.position.x -= adv; pose = shiftPose(pose, -adv);
+      if (opp.position.x < fighter.position.x + 0.62) SLIDE[1] = Math.max(SLIDE[1], fighter.position.x + 0.62 - opp.position.x);
       if (KICKS[O.kick].fall && !KICKS[O.kick].knock && !state.kickScoredO) fallPenalty(1);
-      O.kick = null; O.from = nearStance(shiftPose(pose, -adv)); O.blend = 0; O.idleBlendT = 0.2;
+      O.kick = null; O.from = nearStance(pose); O.blend = 0; O.idleBlendT = 0.2;
       plantFeet(O.from, OFEET, oppBase());
     }
   } else {
@@ -2843,6 +2853,7 @@ function keyDown(k, repeat) {
   if (repeat || !canAct()) return;
   if (BTN[k]) pressBtn(BTN[k]);
   else if (k === 'shift' || k === 'i') switchStance();
+  else if (k === 'c') cycleCam();
   else if (k === 'u') runTech(keys.arrowdown ? 'jireugi_rear' : 'jireugi');
   else if (k === 'enter') runTech(document.getElementById('tech').value);
   else if (k === 'dash') startDash(keys.arrowleft ? -1 : 1);
@@ -3215,6 +3226,16 @@ function segDist(p1, q1, p2, q2) {
 }
 // ---- bodies: the two torsos can't pass through each other. A fighter who drives in (kick with travel, tornado,
 // a step into a clinch) shoves the other back and is held up by them; the one standing still gives more ground.
+// separation still owed after a move ended too close, paid out over a few frames (player backs off, HONG backs off)
+const SLIDE = [0, 0];
+function slideApart(dt) {
+  for (const i of [0, 1]) {
+    if (SLIDE[i] <= 0.001) { SLIDE[i] = 0; continue; }
+    const d = Math.min(SLIDE[i], dt * 2.6); SLIDE[i] -= d;
+    if (i === 0) { fighter.position.x -= d; if (!state.kick) for (const sd of 'LR') FEET[sd].x -= d; }
+    else { opp.position.x += d; if (!O.kick) for (const sd of 'LR') OFEET[sd].x += d; }
+  }
+}
 function bodyCollide() {
   if (GAME.mode !== 'match' && GAME.mode !== 'dummy') return;
   if (GAME.sep || isDown(0) || isDown(1) || !B.hips || !P2.B.hips) return;
@@ -3223,7 +3244,7 @@ function bodyCollide() {
   const MIN = 0.36, ov = MIN - (op - me);
   if (ov <= 0.004) return;
   const mi = !!state.kick && !O.kick ? 0.35 : !state.kick && !!O.kick ? 0.65 : 0.5;     // share of the correction the player takes
-  const dp = ov * mi, dq = ov - dp;
+  let dq = ov * (1 - mi); dq = Math.min(dq, 0.035); const dp = ov - dq;      // the one being driven back gives ground smoothly
   fighter.position.x -= dp; opp.position.x += dq;
   // a shove never pushes anyone over the boundary line (stepping out is a choice, not a collision)
   if (opp.position.x > COURT_X + 3.75) { const e = opp.position.x - (COURT_X + 3.75); opp.position.x -= e; fighter.position.x -= e; }
@@ -3288,7 +3309,15 @@ function checkHit(kickName, dt, pose, look) {
   resolveHit(0, { z: C.z, center: C.best }, kickName, state.w, C.speed, state.charge || 0, state.kspeed < KICK_SPEED);
   return true;
 }
-// ---------- camera framing (2.5D side view) ----------
+// ---------- camera framing (2.5D side view, from above, or behind the player) ----------
+const _cv = new THREE.Vector3();
+const CAMS = ['side', 'high', 'back'];
+const CAM_NAMES = { side: ['Yandan', 'Side'], high: ['Üstten', 'From above'], back: ['Oyuncunun arkası', 'Behind the player'] };
+function cycleCam() {
+  SET.cam = CAMS[(CAMS.indexOf(SET.cam || 'side') + 1) % CAMS.length]; saveSet();
+  const n = CAM_NAMES[SET.cam]; document.getElementById('last').textContent = L('Kamera: ', 'Camera: ') + L(n[0], n[1]);
+  const b = document.getElementById('camBtn'); if (b) b.title = L(n[0], n[1]);
+}
 function frame(dt) {
   const w = innerWidth, h = innerHeight;
   const pr = targetPR(w, h);
@@ -3297,14 +3326,27 @@ function frame(dt) {
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false); POST.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   if (controls.enabled || ED.on) { if (controls.enabled) controls.update(); return; }
-  const mid = (fighter.position.x + opp.position.x) / 2;
-  const portrait = w / h < 1;
-  const dist = portrait ? 9.5 : 6.3;
-  const want = V(mid, 1.2, dist);
-  frame.base = frame.base || camera.position.clone();
-  frame.base.lerp(want, dt ? 1 - Math.exp(-dt * 4) : 1);
+  // follow the bodies (hips), not the roots, and ease towards them: a kick's travel or a shove never jerks the view
+  const hx = (R, r) => R.B.hips ? R.B.hips.getWorldPosition(_cv).x : r.position.x;
+  const px = hx(P1, fighter), ox = hx(P2, opp), mid = (px + ox) / 2;
+  const k = dt ? 1 - Math.exp(-dt * 3.2) : 1;
+  frame.mid = frame.mid == null || !dt ? mid : frame.mid + (mid - frame.mid) * k;
+  frame.px = frame.px == null || !dt ? px : frame.px + (px - frame.px) * k;
+  frame.ox = frame.ox == null || !dt ? ox : frame.ox + (ox - frame.ox) * k;
+  const portrait = w / h < 1, m = frame.mid, view = HL.play ? 'side' : (SET.cam || 'side');
+  let want, tgt;
+  if (view === 'high') {                       // a little from above: the whole octagon reads like a broadcast wide shot
+    want = V(m, portrait ? 4.6 : 3.4, portrait ? 9.6 : 6.6); tgt = V(m, 0.55, 0);
+  } else if (view === 'back') {                // close behind the player's shoulder, looking at the opponent
+    want = V(frame.px - (portrait ? 3.6 : 2.9), portrait ? 2.15 : 1.9, portrait ? 1.9 : 1.4); tgt = V(frame.ox + 0.3, 1.0, -0.2);
+  } else { want = V(m, 1.2, portrait ? 9.5 : 6.3); tgt = V(m, portrait ? 0.72 : 0.74, 0); }
+  frame.base = frame.base || want.clone(); frame.tgt = frame.tgt || tgt.clone();
+  if (frame.view !== view) { frame.view = view; frame.blendV = 0; }
+  frame.blendV = Math.min(1, (frame.blendV ?? 1) + (dt || 1) * 1.8);        // a change of view glides instead of cutting
+  const kp = dt ? 1 - Math.exp(-dt * (frame.blendV < 1 ? 3 : 5)) : 1;
+  frame.base.lerp(want, kp); frame.tgt.lerp(tgt, kp);
   camera.position.copy(frame.base);
-  controls.target.set(mid, portrait ? 0.72 : 0.74, 0);
+  controls.target.copy(frame.tgt);
   if (FX.shake > 0.01) {
     const a = FX.shake * FX.shake, t = performance.now() / 1000;
     camera.position.x += Math.sin(t * 53) * 0.09 * a; camera.position.y += Math.sin(t * 61 + 1) * 0.07 * a;
@@ -3991,12 +4033,12 @@ function tick(dt) {
     } else if (state.t >= K.dur) {
       // root motion is always committed (no snapping back); feet stay where the kick put them
       const adv = (K.adv || 0) + (state.move ? TRAVEL[state.move] : 0) + (state.reachD || 0);
-      fighter.position.x += adv;
-      if (fighter.position.x > opp.position.x - 0.62) { const ov = fighter.position.x - (opp.position.x - 0.62); fighter.position.x -= ov; FEET.ok = false; }
+      fighter.position.x += adv; pose = shiftPose(pose, -adv);      // same frame: the body stays where it is, only the root catches up
+      if (fighter.position.x > opp.position.x - 0.62) SLIDE[0] = Math.max(SLIDE[0], fighter.position.x - (opp.position.x - 0.62));   // too close: ease apart, no snap
       if (KICKS[state.kick].fall && !KICKS[state.kick].knock && !state.kickScored) fallPenalty(0);
       state.lastKick = state.kick; state.lastMove = state.move; state.lastEnd = time;
       if (KICKS[state.kick].endSwitch) state.stance *= -1;
-      state.kick = null; state.from = nearStance(shiftPose(pose, -adv)); state.blend = 0; state.blendT = 0.06; state.idleBlendT = 0.2;
+      state.kick = null; state.from = nearStance(pose); state.blend = 0; state.blendT = 0.06; state.idleBlendT = 0.2;
       plantFeet(state.from);
       if (state.loop) state.loopWait = state.slow ? 1.2 : 0.4;
       if (state.queued) { const q = state.queued; state.queued = null; state.last = state.from; startKick(q.name, q.w, q.mv, q.charge); }
@@ -4086,6 +4128,7 @@ function tick(dt) {
   updatePlayerZones();
   state.prevFoot = state.kick ? [segA(P1, state.leg, state.kick), segT(P1, state.leg, state.kick)] : null;
   checkClash();
+  slideApart(dt);
   bodyCollide();
 }
 // ---------- animation editor ----------
@@ -4300,6 +4343,7 @@ function renderSettings() {
   document.getElementById('eAdv').value = K.adv || 0;
   document.getElementById('eTurn').checked = !!K.turn;
   document.getElementById('eCost').value = K.cost ?? STAM.kick[ED.kick] ?? 10;
+  document.getElementById('eDur').value = +K.dur.toFixed(3); document.getElementById('eSpd').value = 100;
   document.getElementById('eReset').textContent = DEFAULTS[ED.kick] ? 'Varsayılana dön' : 'Tekmeyi sil';
 }
 const setting = (id, fn) => document.getElementById(id).addEventListener('change', (e) => { pushUndo(); fn(edKick(), e.target.value); afterEdit(); });
@@ -4310,6 +4354,42 @@ setting('eH1', (K, v) => K.hit[1] = Math.max(K.hit[0], +v || 0));
 setting('eAdv', (K, v) => K.adv = +v || 0);
 setting('eTurn', (K) => K.turn = document.getElementById('eTurn').checked);
 setting('eCost', (K, v) => K.cost = Math.max(0, Math.min(60, Math.round(+v) || 0)));
+// time: scale the whole kick (keys, hit window, landing, hops) to a new length
+function scaleKick(K, f) {
+  if (!(f > 0) || Math.abs(f - 1) < 1e-4) return;
+  for (const k of K.keys) k.t = +(k.t * f).toFixed(4);
+  K.hit = K.hit.map(v => +(v * f).toFixed(4));
+  for (const p of ['landT', 'holdT', 'reT']) if (K[p] != null) K[p] = +(K[p] * f).toFixed(4);
+  if (Array.isArray(K.hops)) K.hops = K.hops.map(([a, b, h, w]) => [+(a * f).toFixed(4), +(b * f).toFixed(4), h, w]);
+  K.dur = K.keys.at(-1).t; ED.t = Math.min(ED.t * f, K.dur);
+}
+const timeField = (id, fac) => document.getElementById(id).addEventListener('change', (e) => {
+  const K = edKick(), f = fac(K, e.target.value); if (!(f > 0) || Math.abs(f - 1) < 1e-4) return;   // nothing to do: no undo step
+  pushUndo(); scaleKick(K, f); afterEdit();
+});
+timeField('eDur', (K, v) => Math.max(0.1, Math.min(5, +v || K.dur)) / K.dur);
+timeField('eSpd', (K, v) => 100 / Math.max(25, Math.min(400, +v || 100)));
+// trimming at the playhead: the pose there becomes the new first / last key
+function trimKick(start) {
+  pushUndo();
+  const K = edKick(), t = Math.max(0, Math.min(K.dur, ED.t)), p = clone(samplePose(K, t));
+  if (start) {
+    if (t < 0.01) return;
+    K.keys = [{ t: 0, p }, ...K.keys.filter(k => k.t > t + 1e-4).map(k => ({ t: +(k.t - t).toFixed(4), p: k.p }))];
+    K.hit = K.hit.map(v => Math.max(0, +(v - t).toFixed(4)));
+    for (const q of ['landT', 'holdT']) if (K[q] != null) K[q] = Math.max(0, K[q] - t);
+    if (Array.isArray(K.hops)) K.hops = K.hops.map(([a, b, h, w]) => [Math.max(0, a - t), Math.max(0, b - t), h, w]).filter(([a, b]) => b > a);
+    ED.t = 0;
+  } else {
+    if (t > K.dur - 0.01) return;
+    K.keys = [...K.keys.filter(k => k.t < t - 1e-4), { t: +t.toFixed(4), p }];
+    K.hit = K.hit.map(v => Math.min(t, v));
+  }
+  if (K.keys.length < 2) K.keys.push({ t: K.keys[0].t + 0.1, p: clone(K.keys[0].p) });
+  K.dur = K.keys.at(-1).t; afterEdit(true);
+}
+document.getElementById('eTrimA').addEventListener('click', () => trimKick(true));
+document.getElementById('eTrimB').addEventListener('click', () => trimKick(false));
 document.getElementById('eKick').addEventListener('change', (e) => { ED.kick = e.target.value; ED.t = 0; ED.undo.length = ED.redo.length = 0; afterEdit(true); });
 document.getElementById('eNew').addEventListener('click', () => {
   let n = 1; while (KICKS['ozel' + n]) n++;
@@ -4993,14 +5073,14 @@ document.querySelectorAll('#menu [data-mode]').forEach(b => b.addEventListener('
     if (SET.quality !== 'auto') setQuality(QL[SET.quality]);
   };
   $('setBtn').addEventListener('click', () => {
-    $('sArena').value = SET.arena || 'auto'; $('sLang').value = SET.lang; $('sTouch').value = SET.touch; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power; $('sReplay').checked = SET.replay; $('sVolM').value = SET.volM; $('sVolC').value = SET.volC; $('sVolS').value = SET.volS;
+    $('sArena').value = SET.arena || 'auto'; $('sCam').value = SET.cam || 'side'; $('sLang').value = SET.lang; $('sTouch').value = SET.touch; $('sRound').value = SET.roundSec; $('sQual').value = SET.quality; $('sShake').checked = SET.shake; $('sPost').checked = SET.post; $('sPower').checked = SET.power; $('sReplay').checked = SET.replay; $('sVolM').value = SET.volM; $('sVolC').value = SET.volC; $('sVolS').value = SET.volS;
     $('sets').classList.add('open'); setTimeout(() => $('sRound').focus(), 0);
   });
   const close = () => {
     const q = $('sQual').value, wasAuto = SET.quality === 'auto';
     Object.assign(SET, { roundSec: +$('sRound').value, quality: q, shake: $('sShake').checked, power: $('sPower').checked, replay: $('sReplay').checked, volM: +$('sVolM').value, volC: +$('sVolC').value, volS: +$('sVolS').value, post: $('sPost').checked });
     if (q === 'auto' && !wasAuto) setQuality(0);
-    SET.arena = $('sArena').value; if (SET.arena !== 'auto' && GAME.mode === 'menu') setArena(SET.arena);
+    SET.arena = $('sArena').value; SET.cam = $('sCam').value; if (SET.arena !== 'auto' && GAME.mode === 'menu') setArena(SET.arena);
     const lang = $('sLang').value, relang = lang !== SET.lang; SET.lang = lang; SET.touch = $('sTouch').value; window.dispatchEvent(new Event('tkd-settings'));
     saveSet(); if (relang) { location.reload(); return; } apply(); $('sets').classList.remove('open'); $('setBtn').focus();
   };
@@ -5318,6 +5398,7 @@ function openShop() {
   setTimeout(() => (el.querySelector('[data-buy]:not([disabled])') || document.getElementById('shopBack')).focus(), 0);
 }
 document.getElementById('shopBtn').addEventListener('click', openShop);
+document.getElementById('camBtn').addEventListener('click', (e) => { cycleCam(); e.currentTarget.blur(); });
 document.getElementById('shop').addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('shop').classList.remove('open'); showMenu(); } });
 
 // ---------- tournament: 8 fighters, single elimination; the hard opponent is seeded into the other half ----------
@@ -5436,7 +5517,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { VREF, footT, P1, P2, setArena, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
