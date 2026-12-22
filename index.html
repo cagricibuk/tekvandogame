@@ -110,6 +110,9 @@ body.trn #trnHud{display:block}body.trn #board{display:none !important}
 #trnPrompt:not(:empty){display:inline-block;background:rgba(10,14,22,.78);border:1px solid #2c3547;border-radius:12px;padding:6px 18px}
 #trnPrompt small{display:block;font:600 15px Barlow;letter-spacing:0;color:#cfd6e4;margin-top:4px}
 #trnPrompt .ok{color:#3ddc84}#trnPrompt .no{color:#ff6b6b}
+#trnPrompt kbd{display:inline-block;min-width:1.7em;padding:1px 7px;margin:0 2px;border-radius:7px;background:#1b2230;border:1px solid #4a5670;border-bottom-width:3px;font:700 20px/1.3 Barlow,sans-serif;color:#ffd23f;vertical-align:middle}
+#trnPrompt .keys{display:block;margin-top:6px;font:600 15px Barlow;color:#cfd6e4}
+#trnPrompt .keys em{font-style:normal;color:#8d97ab;margin:0 4px}
 #trnBar{display:flex;gap:6px;justify-content:center;margin-top:8px}#trnBar i{width:46px;height:6px;border-radius:3px;background:#2c3547}
 #trnBar i.on:nth-child(1){background:#b87333}#trnBar i.on:nth-child(2){background:#c9ced8}#trnBar i.on:nth-child(3){background:#e0b23a}
 .tgames{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.tgames{grid-template-columns:1fr}}
@@ -2161,16 +2164,19 @@ function simRes(side, res, pts = 0) {
 }
 const simFx = (side, f) => { const a = SIM.att[side]; if (SIM.cur && a) simRec(side, a.k, f); };
 const AI_LEVELS = {
-  easy: { label: 'Kolay', think: [0.55, 0.8], block: 0.3, guess: 0.65, dodge: 0.12, ks: 0.88, attack: 0.42, charge: 0.15, counter: 0, rest: 20, range: [1.02, 1.45],
+  easy: { label: 'Kolay', think: [0.55, 0.8], block: 0.36, guess: 0.68, dodge: 0.14, ks: 0.88, attack: 0.42, charge: 0.15, counter: 0, rest: 20, range: [1.02, 1.45],
     kicks: [['dollyo', 0, 0.28], ['dollyo_front', 0, 0.08], ['ap', 0, 0.14], ['dollyo', 0.75, 0.16], ['yop', 0, 0.12], ['naeryo', 0, 0.1], ['dwi', 0, 0.12]] },
-  medium: { label: 'Orta', think: [0.38, 0.55], block: 0.42, guess: 0.75, dodge: 0.15, ks: 0.95, attack: 0.5, charge: 0.25, counter: 0.22, rest: 22, range: [1.05, 1.38],
+  medium: { label: 'Orta', think: [0.38, 0.55], block: 0.52, guess: 0.8, dodge: 0.17, ks: 0.95, attack: 0.5, charge: 0.25, counter: 0.22, rest: 22, range: [1.05, 1.38],
     kicks: [['dollyo', 0, 0.22], ['dollyo_front', 0, 0.1], ['ap', 0, 0.1], ['dollyo', 0.85, 0.18], ['yop', 0, 0.1], ['naeryo', 0, 0.11], ['dwi', 0, 0.1], ['bandae', 0, 0.05], ['dwi_fall', 0, 0.04], ['mireo', 0, 0.04]] },
-  hard: { label: 'Zor', think: [0.2, 0.32], block: 0.56, guess: 0.86, dodge: 0.2, ks: 1.0, attack: 0.6, charge: 0.35, counter: 0.5, rest: 26, range: [1.1, 1.3],
+  hard: { label: 'Zor', think: [0.2, 0.32], block: 0.7, guess: 0.9, dodge: 0.22, ks: 1.0, attack: 0.6, charge: 0.35, counter: 0.5, rest: 26, range: [1.1, 1.3],
     kicks: [['dollyo', 0, 0.18], ['dollyo_front', 0, 0.12], ['ap', 0, 0.06], ['dollyo', 1, 0.18], ['yop', 0, 0.08], ['naeryo', 0, 0.1], ['dwi', 0, 0.1], ['bandae', 0, 0.1], ['dwi_fall', 0, 0.04], ['bandae_fall', 0, 0.04], ['mireo', 0, 0.05]] },
 };
 let AIL = AI_LEVELS.easy;
-function aiPick() {
-  const wt = (k) => k[2] * (O.spec && O.spec[famOf(k[0])] ? 1 + 0.5 * O.spec[famOf(k[0])] : 1);
+function aiPick(d) {
+  // medium and hard rivals read the distance: techniques whose clean range (SWEET) fits it are much likelier
+  const fit = (k) => { if (d == null || AIL === AI_LEVELS.easy) return 1; const sw = k[0] === 'dollyo' && k[1] > 0.5 ? 1.27 : SWEET[k[0]];
+    return sw == null ? 0.6 : Math.max(AIL === AI_LEVELS.hard ? 0.08 : 0.25, Math.exp(-(((d - sw) / 0.14) ** 2))); };
+  const wt = (k) => k[2] * fit(k) * (O.spec && O.spec[famOf(k[0])] ? 1 + 0.5 * O.spec[famOf(k[0])] : 1);
   let r = Math.random() * AIL.kicks.reduce((a, k) => a + wt(k), 0);
   for (const k of AIL.kicks) { if ((r -= wt(k)) <= 0) return k; } return AIL.kicks[0];
 }
@@ -2286,7 +2292,7 @@ function aiThink(dt) {
   if (d > AIL.range[1]) { O.goal = 1; if (Math.random() < 0.4) O.plan = aiPick(); return; }
   if (d < AIL.range[0]) { O.goal = -1; return; }
   const r = Math.random();
-  if (r < AIL.attack) aiKick(aiPick());
+  if (r < AIL.attack) aiKick(aiPick(d));
   else O.goal = r < AIL.attack + 0.2 ? 1 : r < AIL.attack + 0.4 ? -1 : 0;
 }
 const BOT = { think: 0, goal: 0, plan: null, sawKick: false, blockT: 0, lvl: 0.5 };
@@ -2371,7 +2377,7 @@ function oppCheckHit(dt, pose, look) {
   const s = O.leg, PU = KICKS[O.kick].punch, A = segA(P2, s, O.kick), T = segT(P2, s, O.kick), pv = O.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P1), PU);
   if (!c && !O.contact) return false;
-  if (!O.contact) O.contact = { speed: PU ? 1 : tipSpeed(P2, s, oppKickPose, O.t, O.ks, { pose, look }, dt * O.ks) };
+  if (!O.contact) O.contact = { speed: PU ? 1 : contactSpeed(O.kick, O.w, O.t, O.ks) };
   if (!trackContact(O.contact, c, dt, O.t > KICKS[O.kick].hit[1] + 0.04)) return false;
   const C = O.contact; O.contact = null;
   resolveHit(1, { z: C.z, center: C.best }, O.kick, O.w, C.speed, O.charge || 0, !!O.tired);
@@ -2859,7 +2865,8 @@ const kickCost = (name, w, mv) => (KICKS[name].cost ?? STAM.kick[name] ?? 10) + 
 const TOT = { wear: 0.055, hitWear: 0.1, roundBack: 15 };
 const capOf = (tot) => 35 + 65 * tot / 100;
 state.tot = 100;
-function spend(n) { state.st = Math.max(0, state.st - n); state.tot = Math.max(0, state.tot - n * TOT.wear); state.stDelay = STAM.delay; }
+function spend(n) { if (TRN.on) return;            // training games: no fatigue, the drill is about the technique
+  state.st = Math.max(0, state.st - n); state.tot = Math.max(0, state.tot - n * TOT.wear); state.stDelay = STAM.delay; }
 function oSpend(n) { O.st = Math.max(0, O.st - n); O.tot = Math.max(0, (O.tot ?? 100) - n * TOT.wear); O.stDelay = STAM.delay; }
 function tiredMsg(msg) {
   document.getElementById('last').textContent = msg;
@@ -2899,6 +2906,7 @@ function rgParts(R) {
   });
 }
 // knee or shin of the kicking leg already inside the other trunk: the leg cannot open, whatever the foot touches
+const JAM_DEPTH = 0.07;
 function legJammed(Ra, leg, Rt, k, side) {
   const t = rgParts(Rt)[0], m = k ? mastery(side, k) : 0, f = famOf(k);
   if ((f === 'naeryo' || f === 'makas') && m >= 3) return null;                 // masters don't get tangled with these
@@ -2907,7 +2915,7 @@ function legJammed(Ra, leg, Rt, k, side) {
   for (const [a, b, r, f] of [['thigh' + leg, 'shin' + leg, 0.08, 1], ['shin' + leg, 'foot' + leg, 0.06, 0.4]]) {
     const p0 = Ra.B[a].getWorldPosition(V()), p1 = p0.clone().lerp(Ra.B[b].getWorldPosition(V()), f);
     const r2 = segSeg(p0, p1, t.p, t.q);
-    if (r2.d < r + t.r - 0.015 - slack) return r2;
+    if (r2.d < r + t.r - JAM_DEPTH - slack) return r2;           // touching is a bump (rgStep), only a leg sunk into the trunk is a jam
   }
   return null;
 }
@@ -2986,7 +2994,7 @@ function startKick(name, w = 0, mv = curMove(), charge = 0) {
   if (PK.locked(name) && GAME.mode === 'match') { tiredMsg(L('Bu teknik kilitli · yetenek ağacından aç', 'Locked technique · unlock it in the skill tree')); return; }
   if (state.kick) { state.queued = { name, w, mv, charge }; return true; }         // input buffer → chained on recovery
   if (state.st < 4) { tiredMsg('Stamina bitti — dur ve nefeslen'); return; }
-  const sp = KICKS[name].rekick ? { n: 0, speed: 1, cost: 1, power: 1 } : spamOf(state.spamLog || (state.spamLog = []), name, time);
+  const sp = KICKS[name].rekick || TRN.on ? { n: 0, speed: 1, cost: 1, power: 1 } : spamOf(state.spamLog || (state.spamLog = []), name, time);
   const cost = (kickCost(name, PAIRS[name] ? w : 0, mv) + (state.chaining ? STAM.chain : 0) + 8 * charge) * PK.cost * sp.cost;
   // not enough stamina: the kick still comes out, but slower and lower
   const tired = state.st < cost;
@@ -3223,14 +3231,29 @@ function updatePush(dt) {
 // zone, how centred the contact is, charge, stamina and (for turning kicks) execution decide the impact.
 // Speeds are measured per kick at a correctly timed contact, so a clean kick ≈ 1.0.
 const VREF = { mireo: 9, dollyo: 15, dollyo_head: 12.7, ap: 6, yop: 6.5, naeryo: 2.9, dwi: 15.5, bandae: 23, tornado: 17.8, dollyo_front: 11, makas: 15, makas_head: 12.7 };
-const THR = { body: 0.95, head: 0.66, turnBody: 0.98, turnHead: 0.9, stun: 1.12 };   // PSS-like: a scoring hit needs real impact
+// Scoring is systematic, not a dice roll: quality = timing × placement × condition (see impact()). A kick that lands in its
+// hit window on the middle of the sensor always scores; a graze on the edge, a foot still rising or already coming back
+// doesn't. The match average is kept in check by the defence (blocks, guard bands, distance), not by luck.
+const THR = { body: 0.79, head: 0.7, turnBody: 0.72, turnHead: 0.66, stun: 1.18 };
+// timing: 1 inside the kick's hit window; early (still rising) or late (already coming back) loses power quickly
+function timingQ(name, t) {
+  const K = KICKS[name]; if (!K || !K.hit) return 1;
+  const [a, b] = K.hit, d = Math.max(0.2, K.dur || 0.6);
+  if (t < a) return Math.max(0.55, 1 - 0.5 * (a - t) / (0.2 * d));
+  if (t > b) return Math.max(0.5, 1 - 0.5 * (t - b) / (0.18 * d));
+  return 1;
+}
+// the contact "speed" handed to impact(): the kick's reference speed × timing × how fast this athlete throws it now
+const vrefOf = (name, w) => { const K = KICKS[name], vn = (K && K.base) || name; return vn === 'dollyo' ? VREF.dollyo + (VREF.dollyo_head - VREF.dollyo) * (w || 0) : (VREF[vn] ?? 8); };
+const contactSpeed = (name, w, t, ks) => vrefOf(name, w) * timingQ(name, t) * clamp(ks / KICK_SPEED, 0.75, 1.12);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function impact(name, w, center, speed, charge, tired, counter) {
   const K = KICKS[name], vn = K.base || name, vref = vn === 'dollyo' ? VREF.dollyo + (VREF.dollyo_head - VREF.dollyo) * w : (VREF[vn] ?? 8);
-  const sp = clamp(speed / vref, 0.3, 1.12), ce = 0.45 + 0.55 * Math.sqrt(center);
-  const rnd = K.fall ? 0.8 + Math.random() * 0.32                 // committed, falling: steadier and heavier
-    : K.turn ? 0.62 + Math.random() * 0.4 : 0.92 + Math.random() * 0.16;   // turning kicks: blind, harder to land clean
-  return sp * ce * rnd * (1 + 0.4 * charge) * (tired ? 0.82 : 1) * (counter ? 1.12 : 1) * (K.fall ? 1.1 : 1);
+  // No dice: the same kick landed the same way always gives the same reading. Quality = foot speed at contact
+  // (against this kick's reference) × where it landed on the sensor (centre = full, edge = glancing).
+  // Turning kicks are blind, so their placement matters more; falling kicks carry the body weight.
+  const sp = clamp(speed / vref, 0.3, 1.12), ce = K.turn ? 0.3 + 0.7 * Math.sqrt(center) : 0.45 + 0.55 * Math.sqrt(center);
+  return sp * ce * (1 + 0.4 * charge) * (tired ? 0.82 : 1) * (counter ? 1.12 : 1) * (K.fall ? 1.08 : 1);
 }
 // ---- PSS-style hitboxes, rebuilt from the target's skeleton every frame:
 //  · trunk protector (hogu): a capsule from just above the belt to under the collarbones; the strip over the spine
@@ -3287,7 +3310,8 @@ function hitShapes(R) {
     const f = b['fore' + s].getWorldPosition(V()), h = b['hand' + s].getWorldPosition(V());
     arms.push([f, h.clone().add(h.clone().sub(f).multiplyScalar(0.35))]);            // forearm + glove
   }
-  return { a: sp.clone().lerp(ch, -0.15), t: ch.clone().lerp(nk, 0.5), head: b.head.localToWorld(V(0, 0.1, 0.02)), fwd, arms, cols: colliders(R) };
+  // training games: the pad holder keeps the target open, the arms don't stop the foot
+  return { a: sp.clone().lerp(ch, -0.15), t: ch.clone().lerp(nk, 0.5), head: b.head.localToWorld(V(0, 0.1, 0.02)), fwd, arms: TRN.on && R === P2 ? [] : arms, cols: colliders(R) };
 }
 // closest points between segments p1q1 and p2q2 (Ericson, Real-Time Collision Detection 5.1.9)
 function segSeg(p1, q1, p2, q2) {
@@ -3416,6 +3440,8 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   if (crit) q *= 1.3;
   if (vsPush) q *= 1.25;
   const need = head ? (tk ? THR.turnHead : THR.head) : (tk ? THR.turnBody : THR.body);
+  if (window.__hitHook) window.__hitHook(side, kickName, head, q / need, c.center, opp.position.x - fighter.position.x);
+  if (SIM.run) (window.__qlog = window.__qlog || []).push([side, kickName, head ? 1 : 0, +(q / need).toFixed(3), +c.center.toFixed(2), +(speed / vrefOf(kickName, w)).toFixed(2)]);
   if (q < need) { simRes(side, 'zayif'); react(head, true); push(side ? 0 : 1, kickName, head, 0.5); VFX.impact(c.z.c, q / need, 'weak'); say(`${NM(side)} · temas zayıf, puan yok`); dud(c.z.c, side, q / need); return; }
   const pts = tk ? (head ? 5 : 4) : c.z.pts;              // WT: trunk 2, head 3, turning trunk 4, turning head 5
   simRes(side, 'puan', pts); if (tgt.kick) simFx(side, 'karsi');
@@ -3428,7 +3454,7 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   const totDmg = 2 + pts * 0.5 + Math.max(0, q - 0.9) * 30 + charge * 8 + (crit ? 35 : 0);
   if (side) { spend(2 + pts); state.tot = Math.max(0, state.tot - totDmg); state.kickScoredO = true; }
   else { oSpend(2 + pts); O.tot = Math.max(0, O.tot - totDmg); state.kickScored = true; }
-  if (crit && q >= 1.55) { simFx(side, 'kritik'); critical(side ? 0 : 1, c.z.c); return; }
+  if (crit && q >= 1.3) { simFx(side, 'kritik'); critical(side ? 0 : 1, c.z.c); return; }
   if (vsPush) { if (q >= THR.stun * 0.85) { simFx(side, 'kritik'); critical(side ? 0 : 1, c.z.c); } else { simFx(side, 'dusurdu'); knockdown(side ? 0 : 1); } return; }
   if (q >= 1.4 && tgt.kick && tt <= tk2.dur * 0.7) { simFx(side, 'dusurdu'); knockdown(side ? 0 : 1); }         // caught on one leg by a heavy kick: goes down
   else if (q >= THR.stun) { simFx(side, 'sersem'); stun(side ? 0 : 1, clamp(0.45 + (q - THR.stun) * 2.2, 0.45, 1.1) * (head ? 1.3 : 1)); }
@@ -3458,11 +3484,26 @@ function stunLayer(p, s, t) {
   p.spine[1] -= 6 * k; p.spine[2] += 6 * Math.sin(t * 6.1 + 1) * k;
   p.hL.p[1] -= 0.14 * k; p.hR.p[1] -= 0.12 * k; p.hL.p[2] -= 0.05 * k; p.look = 1 - 0.6 * k;
 }
+// A cut kick stays where it was cut: the root catches up with the body (how far the hips have travelled so far),
+// the pose is re-expressed around it and the feet are planted where they are — nothing slides back to the start.
+function cutRoot(p, sp) {
+  const adv = p && p.hip ? clamp(p.hip[0] - sp.hip[0], -0.35, 1.3) : 0;
+  return { adv, pose: p ? nearStance(shiftPose(p, -adv)) : p };
+}
 function cancelKick(bt) {
   simRes(0, 'kesildi');
-  state.jam = false; state.kick = null; state.queued = null; state.from = state.last; state.blend = 0; state.idleBlendT = bt; FEET.ok = false; state.charge = 0; state.contact = null;
+  const c = cutRoot(state.last, stancePose());
+  if (c.adv) { fighter.position.x += c.adv; if (fighter.position.x > opp.position.x - 0.62) SLIDE[0] = Math.max(SLIDE[0], fighter.position.x - (opp.position.x - 0.62)); }
+  state.jam = false; state.kick = null; state.queued = null; state.last = c.pose; state.from = c.pose; state.blend = 0; state.idleBlendT = bt; state.charge = 0; state.contact = null;
+  if (c.pose) plantFeet(c.pose); else FEET.ok = false;
 }
-function cancelOppKick(bt) { simRes(1, 'kesildi'); O.jam = false; O.contact = null; O.kick = null; O.from = O.last; O.blend = 0; O.idleBlendT = bt; OFEET.ok = false; }
+function cancelOppKick(bt) {
+  simRes(1, 'kesildi');
+  const c = cutRoot(O.last, STANCE);
+  if (c.adv) { opp.position.x -= c.adv; if (opp.position.x < fighter.position.x + 0.62) SLIDE[1] = Math.max(SLIDE[1], fighter.position.x + 0.62 - opp.position.x); }
+  O.jam = false; O.contact = null; O.kick = null; O.last = c.pose; O.from = c.pose; O.blend = 0; O.idleBlendT = bt;
+  if (c.pose) plantFeet(c.pose, OFEET, oppBase()); else OFEET.ok = false;
+}
 // leg clash: both fighters kicking and their kicking legs (knee → toe) meet in the middle
 function segDist(p1, q1, p2, q2) {
   let m = 9;
@@ -3550,7 +3591,7 @@ function checkHit(kickName, dt, pose, look) {
   const pv = state.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P2), PU);
   if (!c && !state.contact) return false;
-  if (!state.contact) state.contact = { speed: PU ? 1 : tipSpeed(P1, s, playerKickPose, state.t, state.kspeed, { pose, look }, dt * state.kspeed) };
+  if (!state.contact) state.contact = { speed: PU ? 1 : contactSpeed(kickName, state.w, state.t, state.kspeed) };
   if (!trackContact(state.contact, c, dt, state.t > KICKS[kickName].hit[1] + 0.04)) return false;
   const C = state.contact; state.contact = null;
   resolveHit(0, { z: C.z, center: C.best }, kickName, state.w, C.speed, state.charge || 0, state.kspeed < KICK_SPEED);
@@ -5039,9 +5080,18 @@ const TRN_GAMES = {
     dtr: 'Ekrandaki seriyi sırayla ve kesmeden vur (aralarda en fazla 2 sn). 6 seri.', den: 'Land the sequence in order without a break (2 s between hits at most). 6 sequences.' },
 };
 const LADDER_K = ['dollyo_front', 'dollyo', 'dwi', 'naeryo', 'makas', 'yop', 'bandae'];
+// measured: the middle of the range each technique scores cleanly from (fighter roots, metres) — below it the leg jams,
+// beyond it the foot only grazes or misses
+const SWEET = { dollyo_front: 1.07, dollyo: 1.14, dwi: 1.3, naeryo: 1.38, makas: 1.58, yop: 0.96, bandae: 1.22, ap: 0.93, tornado: 1.3, mireo: 1.05 };
 const COMBOS = [['dollyo_front', 'dollyo_front'], ['dollyo_front', 'dollyo'], ['dollyo', 'dwi'], ['jireugi', 'dollyo'],
   ['dollyo_front', 'dollyo_front', 'dollyo_front'], ['yop', 'dollyo'], ['dollyo_front', 'bandae'], ['jireugi', 'jireugi', 'dollyo_front']];
 const kName = (k) => KICKS[k] ? KICKS[k].name.split(' · ')[0] : k;
+// the buttons for a technique, as keycaps (gamepad buttons when a pad is connected; the touch buttons carry the same letters)
+function keysHTML(kick, head) {
+  const id = kick === 'dollyo' && head ? 'dollyo_head' : kick, T = TECH.find(t => t.id === id) || TECH.find(t => t.kick === kick); if (!T) return '';
+  const str = (padOn ? T.pad : T.combo).replace('ileri dash', L('ileri dash', 'forward dash')).replace('sonra', L('sonra', 'then'));
+  return str.split(/(\s\+\s|,\s)/).map(tok => tok.trim() === '+' ? '<em>+</em>' : tok.startsWith(',') ? '<em>›</em>' : `<kbd>${esc(tok)}</kbd>`).join('');
+}
 const trnTarget = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex(128, 128, (g, w) => { g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 10, 0, 7); g.stroke();
   g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 24, 0, 7); g.fill(); }), transparent: true, depthTest: false, blending: THREE.AdditiveBlending }));
 trnTarget.renderOrder = 9; trnTarget.visible = false; scene.add(trnTarget);
@@ -5067,6 +5117,7 @@ function trnStart(id) {
   document.getElementById('trnMenu').classList.remove('open'); GAME.paused = false;
   TIMERS.length = 0; startMode('dummy');
   const G = TRN_GAMES[id];
+  state.st = 100; state.tot = 100; state.spamLog = [];
   Object.assign(TRN, { on: true, id, t: 0, score: 0, left: G.time, tgt: null, gap: 0.8, stage: 0, step: 0, wait: 0, gained: 0, msgT: 0, list: null });
   document.body.classList.add('trn'); document.getElementById('trnTitle').textContent = L(G.tr, G.en);
   if (id === 'combo') TRN.list = COMBOS.slice().sort(() => Math.random() - 0.5).slice(0, 6);
@@ -5085,26 +5136,35 @@ function trnLadderNext(first) {
   if (!first) TRN.stage++;
   if (TRN.stage >= 10) { trnStop(true); return; }
   const k = LADDER_K[Math.floor(Math.random() * LADDER_K.length)];
-  const d = clamp(kickReach(k, 0) - 0.06 + (Math.random() - 0.5) * 0.08, 1.0, 2.3);
-  TRN.k = k; TRN.goalX = fighter.position.x + d; TRN.wait = 4.2; TRN.t0 = TRN.t;
-  trnSay(`${esc(kName(k))}<small>${L('bu mesafeden', 'from this range')}</small>`);
+  const d = (SWEET[k] ?? kickReach(k, 0) - 0.06) + (Math.random() - 0.5) * 0.06;
+  TRN.k = k; TRN.d = d; TRN.goalX = fighter.position.x + d; TRN.wait = 5; TRN.t0 = TRN.t;
+  trnLadderShow();
+}
+function trnLadderShow() {
+  const k = TRN.k;
+  trnSay(`${esc(kName(k))}<span class="keys">${keysHTML(k)}</span><small>${L('bu mesafeden', 'from this range')}</small>`);
 }
 function trnComboShow() {
   const c = TRN.list[TRN.stage]; if (!c) { trnStop(true); return; }
-  trnSay(c.map((k, i) => `<span class="${i < TRN.step ? 'ok' : ''}">${esc(kName(k))}</span>`).join(' → ') + `<small>${TRN.step ? L('devam et — kesme', 'keep going — no break') : L('seriye başla', 'start the sequence')}</small>`);
+  trnSay(c.map((k, i) => `<span class="${i < TRN.step ? 'ok' : ''}">${esc(kName(k))}</span>`).join(' → ')
+    + `<span class="keys">${c.map((k, i) => `<span style="opacity:${i < TRN.step ? 0.4 : 1}">${keysHTML(k)}</span>`).join('<em>→</em>')}</span><small>${TRN.step ? L('devam et — kesme', 'keep going — no break') : L('seriye başla', 'start the sequence')}</small>`);
 }
 function trnStep(dt) {
   if (GAME.mode !== 'dummy') return;
   TRN.t += dt;
-  if (TRN.msgT > 0 && (TRN.msgT -= dt) <= 0) { if (TRN.id === 'combo') trnComboShow(); else if (TRN.id === 'pads') trnSay(''); }
+  if (TRN.msgT > 0 && (TRN.msgT -= dt) <= 0) { if (TRN.id === 'combo') trnComboShow(); else if (TRN.id === 'pads') trnSay(''); else if (TRN.id === 'ladder') trnLadderShow(); }
   if (TRN.id === 'pads') {
     TRN.left -= dt; if (TRN.left <= 0) { trnStop(true); return; }
     if (!TRN.tgt && (TRN.gap -= dt) <= 0) {
       const head = Math.random() < 0.35, life = 1.9 - 0.9 * (TRN.t / TRN_GAMES.pads.time);
       TRN.tgt = { zone: head ? 'head' : 'body', life, max: life };
+      trnSay(`<span style="color:${head ? '#ffd23f' : '#3ddc84'}">${head ? L('KAFA', 'HEAD') : L('GÖVDE', 'TRUNK')}</span><span class="keys">${head
+        ? keysHTML('dollyo', true) + ' ' + L('veya', 'or') + ' ' + keysHTML('naeryo')
+        : keysHTML('dollyo') + ' ' + L('veya', 'or') + ' ' + keysHTML('dollyo_front')}</span>`);
     }
-    if (TRN.tgt) { TRN.tgt.life -= dt; if (TRN.tgt.life <= 0) { TRN.tgt = null; TRN.gap = 0.35; } }
+    if (TRN.tgt) { TRN.tgt.life -= dt; if (TRN.tgt.life <= 0) { TRN.tgt = null; TRN.gap = 0.35; trnSay(''); } }
   } else if (TRN.id === 'ladder') {
+    if (!state.kick && !state.dash) TRN.goalX = fighter.position.x + TRN.d;   // the distance is kept from where the player stands now
     const dx = TRN.goalX - opp.position.x;                   // the pad holder takes small steps to the new distance
     if (Math.abs(dx) > 0.01) { const st = Math.sign(dx) * Math.min(Math.abs(dx), dt * 1.6); opp.position.x += st; for (const sd of 'LR') OFEET[sd].x += st; }
     if ((TRN.wait -= dt) <= 0) { trnSay(`<span class="no">${L('Süre doldu', 'Time')}</span>`); trnLadderNext(); }
@@ -5130,7 +5190,7 @@ function trnHit(k, head, pts) {
     TRN.score += (head ? 2 : 1) + (quick ? 1 : 0); TRN.tgt = null; TRN.gap = 0.3;
     trnSay(`<span class="ok">${head ? L('KAFA', 'HEAD') : L('GÖVDE', 'TRUNK')}${quick ? ' · ' + L('HIZLI', 'QUICK') : ''}</span>`, 500);
   } else if (TRN.id === 'ladder') {
-    if (famOf(b) !== famOf(TRN.k) && b !== TRN.k) { trnSay(`<span class="no">${L('Yanlış teknik', 'Wrong technique')}</span><small>${esc(kName(TRN.k))}</small>`); return; }
+    if (famOf(b) !== famOf(TRN.k) && b !== TRN.k) { trnSay(`<span class="no">${L('Yanlış teknik', 'Wrong technique')}</span><small>${esc(kName(TRN.k))}</small><span class="keys">${keysHTML(TRN.k)}</span>`); TRN.msgT = 1.4; return; }
     const fast = TRN.t - TRN.t0 < 2.2; TRN.score += 1 + (fast ? 1 : 0);
     trnSay(`<span class="ok">${L('Temiz', 'Clean')}${fast ? ' · ' + L('HIZLI', 'QUICK') : ''}</span>`); setTimeout(() => TRN.on && TRN.id === 'ladder' && trnLadderNext(), 0);
   } else if (TRN.id === 'combo') {
@@ -6212,7 +6272,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
