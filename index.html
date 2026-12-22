@@ -5375,6 +5375,8 @@ function medEnd() {
   MED.pod.visible = false;
   for (const R of [RF, CB, CR]) R.root.visible = true;
   SB.g.visible = true; fighter.rotation.set(0, 0, 0); opp.rotation.set(0, Math.PI, 0);
+  // off the podium: back on the mat (the podium lifted them and moved them back), feet replanted
+  fighter.position.y = 0; fighter.position.z = 0; opp.position.y = 0; opp.position.z = 0; FEET.ok = false; OFEET.ok = false;
   applyLook(P1, myLook());
   GAME.mode = 'menu'; GAME.paused = true;
   showBracket(MED.note);
@@ -5451,6 +5453,8 @@ function banner(html, sec) {          // timed in game time, so it pauses with t
 }
 function resetFighters(px, ox, fresh = true) {
   if (fresh) { state.tot = 100; O.tot = 100; }
+  fighter.position.y = 0; fighter.position.z = 0; opp.position.y = 0; opp.position.z = 0;   // always on the mat (ceremonies move them)
+  fighter.rotation.set(0, 0, 0); opp.rotation.set(0, Math.PI, 0);
   state.kick = null; state.queued = null; state.dash = null; state.from = null; state.blend = 1; state.loop = null;
   document.getElementById('loop').classList.remove('on');
   state.stance = 1; state.st = capOf(state.tot); state.stDelay = 0; state.blockW = 0; state.stun = 0; state.charge = 0; state.chargeV = 0; chord = null;
