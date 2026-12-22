@@ -2380,10 +2380,14 @@ const SIMAPI = {
   },
 };
 function oppCheckHit(dt, pose, look) {
-  if (!KICKS[O.kick].punch && !O.hitDone && O.t < KICKS[O.kick].hit[1]) { const j = legJammed(P2, O.leg, P1, O.kick, 1); if (j) { jamReact(1, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
+  if (!KICKS[O.kick].punch && !O.hitDone && O.t < KICKS[O.kick].hit[1]) { const j = legJammed(P2, O.leg, P1, O.kick, 1); if (j) { if (THRUST.has(reBase(O.kick))) { thrustPush(1, O.kick, j.c1.clone().lerp(j.c2, 0.5)); return true; } jamReact(1, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = O.leg, PU = KICKS[O.kick].punch, A = segA(P2, s, O.kick), T = segT(P2, s, O.kick), pv = O.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P1), PU);
-  if (!c && !O.contact) return false;
+  if (!c && !O.contact) {
+    const at = O.t >= KICKS[O.kick].hit[0] && thrustContact(1, O.kick, A, T);
+    if (at) { thrustPush(1, O.kick, at); return true; }
+    return false;
+  }
   if (!O.contact) O.contact = { speed: PU ? 1 : contactSpeed(O.kick, O.w, O.t, O.ks) };
   if (!trackContact(O.contact, c, dt, O.t > KICKS[O.kick].hit[1] + 0.04)) return false;
   const C = O.contact; O.contact = null;
@@ -2978,6 +2982,7 @@ function rgStep(dt) {
         if (depth < JAM_DEPTH * 0.6) continue;                       // a fast brush is a bump, not a jam
         if (famOf(kk) === 'naeryo' && Math.abs(opp.position.x - fighter.position.x) > SWEET.naeryo - 0.2) continue;
         if ((famOf(kk) === 'naeryo' || famOf(kk) === 'makas') && mastery(side, kk) >= 3) continue;
+        if (THRUST.has(reBase(kk))) { if (!st.hitDone) { thrustPush(side, kk, r.c1.clone().lerp(r.c2, 0.5)); st.hitDone = true; } break; }   // up close a thrust kick shoves
         jamReact(side, r.c1.clone().lerp(r.c2, 0.5)); break;
       }
     }
@@ -3230,7 +3235,12 @@ function showPts(side, pts, zone, wp, cat) {
 // ---------- pushback: straight kicks, axe kicks and body kicks drive the target back ----------
 const PUSH = { mireo: 1.0, jireugi: 0.08, jireugi_rear: 0.18, yop: 0.5, ap: 0.32, dwi: 0.42, dwi_fall: 0.42, naeryo: 0.24, dollyo: 0.16, dollyo_front: 0.12, makas: 0.2, bandae: 0, tornado: 0 };
 const SHOVE = [];               // active pushes { who, left }
+// thrusting kicks (and the spinning back kick) drive the target back on any contact — scoring or not, on the
+// protector, the arms, the hips or a thigh. Only a clean hit scores; the push is physics.
+const THRUST = new Set(['mireo', 'yop', 'ap', 'dwi', 'dwi_fall', 'dwi_jump']);
 function push(who, kick, head, scale) {
+  kick = reBase(kick);
+  if (THRUST.has(kick)) scale = Math.max(scale, 0.9);
   let d = PUSH[kick] ?? 0.12;
   if (head && kick !== 'naeryo') d *= 0.3;      // a roundhouse to the head turns the head, the axe kick drives down and back
   d *= scale; if (d < 0.02) return;
@@ -3610,12 +3620,33 @@ function trackContact(C, c, dt, done) {
   C.age = (C.age || 0) + dt;
   return C.z && (!c || C.age >= 0.07 || done);
 }
+// a thrusting foot meeting the body where there is no sensor (hips, belly under the protector, thighs): no point, but it pushes
+function thrustContact(side, kick, A, T) {
+  if (!THRUST.has(reBase(kick))) return null;
+  for (const p of rgParts(side ? P1 : P2)) {
+    if (p.k !== 't' && !p.k.endsWith('t')) continue;               // trunk and thighs
+    const r = segSeg(A, T, p.p, p.q);
+    if (r.d < p.r + 0.05) return r.c2;
+  }
+  return null;
+}
+function thrustPush(side, kick, at) {
+  const tgt = side ? 0 : 1;
+  push(tgt, kick, false, 1);
+  const n = V(side ? -1 : 1, 0, 0); RG[tgt].bv.addScaledVector(n, 1.6); RG[tgt].vx += side ? -0.4 : 0.4;
+  (side ? playerReact : oppReact)(false, true); VFX.impact(at, 0.55, 'weak'); simRes(side, 'itti');
+  if (!SIM.run) say(L(`${NM(side)} itti`, `${NM(side)} pushed`));
+}
 function checkHit(kickName, dt, pose, look) {
-  if (!KICKS[kickName].punch && !state.hitDone && state.t < KICKS[kickName].hit[1]) { const j = legJammed(P1, state.leg, P2, kickName, 0); if (j) { jamReact(0, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
+  if (!KICKS[kickName].punch && !state.hitDone && state.t < KICKS[kickName].hit[1]) { const j = legJammed(P1, state.leg, P2, kickName, 0); if (j) { if (THRUST.has(reBase(kickName))) { thrustPush(0, kickName, j.c1.clone().lerp(j.c2, 0.5)); return true; } jamReact(0, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = state.leg, PU = KICKS[kickName].punch, A = segA(P1, s, kickName), T = segT(P1, s, kickName);
   const pv = state.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P2), PU);
-  if (!c && !state.contact) return false;
+  if (!c && !state.contact) {
+    const at = state.t >= KICKS[kickName].hit[0] && thrustContact(0, kickName, A, T);
+    if (at) { thrustPush(0, kickName, at); return true; }
+    return false;
+  }
   if (!state.contact) state.contact = { speed: PU ? 1 : contactSpeed(kickName, state.w, state.t, state.kspeed) };
   if (!trackContact(state.contact, c, dt, state.t > KICKS[kickName].hit[1] + 0.04)) return false;
   const C = state.contact; state.contact = null;
