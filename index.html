@@ -10,6 +10,77 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.45 "Barlow",system-ui,sans-serif;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- main menu (tiles, PES-style) ---------- */
+#menu{position:fixed;inset:0;display:none;z-index:6;color:#eef3fb;font-family:Barlow,sans-serif;overflow:hidden}
+#menu.open{display:grid;grid-template-rows:auto auto 1fr auto}
+#menu .mshade{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(90deg,rgba(5,9,18,.94) 0%,rgba(5,9,18,.86) 34%,rgba(5,9,18,.35) 62%,rgba(5,9,18,.15) 100%),
+  linear-gradient(0deg,rgba(5,9,18,.85),transparent 22%,transparent 80%,rgba(5,9,18,.7))}
+body:not(.reel) #menu .mshade{background:linear-gradient(90deg,rgba(5,9,18,.95),rgba(5,9,18,.82) 45%,rgba(5,9,18,.55))}
+body:has(#menu.open) #board,body:has(#menu.open) #banner{visibility:hidden}
+#menu>*{position:relative}
+#menu .mhead{display:flex;align-items:center;gap:22px;padding:18px clamp(16px,4vw,48px) 6px}
+#menu .mlogo{display:grid;line-height:.9;transform:skewX(-8deg)}
+#menu .mlogo b{font:800 38px "Barlow Condensed",sans-serif;letter-spacing:4px}
+#menu .mlogo span{font:700 17px "Barlow Condensed",sans-serif;letter-spacing:11px;color:#2fd3ff}
+#menu .mcrumb{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:3px;color:#7f8ba3;text-transform:uppercase}
+#menu .mcrumb b{color:#eef3fb}
+#menu .mme{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:14px;background:rgba(8,14,28,.7);border:1px solid #23314d;padding:6px 14px;transform:skewX(-8deg)}
+#menu .mme>*{transform:skewX(8deg)}#menu .mme .flag{width:22px;height:16px;vertical-align:-3px;margin-right:4px}
+#menu .ctag{color:#2fd3ff;font-style:normal;font-weight:600;margin-left:6px}
+#menu .sub{margin:0;padding:0 clamp(16px,4vw,48px);min-height:20px;color:#ffd23f;font:600 15px Barlow;letter-spacing:.3px}
+#menu .mpages{display:grid;grid-template-columns:minmax(0,600px);gap:24px;padding:10px clamp(16px,4vw,48px);min-height:0;overflow:auto;align-content:start}
+#menu .mpage{display:none;grid-column:1;animation:mIn .28s ease-out}#menu .mpage.on{display:grid;gap:12px;align-content:start}
+@keyframes mIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+#menu .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#menu .tile{position:relative;display:grid;align-content:end;gap:3px;min-height:92px;padding:14px 18px 12px 22px;text-align:left;color:#eef3fb;cursor:pointer;
+  background:linear-gradient(120deg,rgba(24,44,78,.92),rgba(11,20,38,.92));border:0;border-left:4px solid #2a4d8a;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);
+  transition:transform .14s,background .14s,border-color .14s}
+#menu .tile b{font:700 24px/1.05 "Barlow Condensed",sans-serif;letter-spacing:1.5px;text-transform:uppercase}
+#menu .tile i{font-style:normal;font-size:13px;color:#9fb0cc}
+#menu .tile em{position:absolute;top:8px;right:22px;font:800 30px "Barlow Condensed",sans-serif;color:rgba(255,255,255,.08);font-style:normal}
+#menu .tile.big{grid-row:span 2;min-height:194px;background:linear-gradient(130deg,rgba(18,70,140,.95),rgba(9,22,48,.95));border-left-color:#2fd3ff}
+#menu .tile.big b{font-size:40px}#menu .tile.big em{font-size:56px}
+#menu .tile:hover,#menu .tile:focus{outline:none;transform:translateX(6px);background:linear-gradient(120deg,#0a9bea,#1446b8);border-left-color:#ffd23f}
+#menu .tile:hover i,#menu .tile:focus i{color:#dff3ff}#menu .tile:focus em{color:rgba(255,255,255,.22)}
+#menu .tile[disabled]{opacity:.4;pointer-events:none}#menu .tile[hidden]{display:none}
+#menu .minfo{grid-column:1;align-self:start;max-width:600px;padding:12px 16px;background:rgba(6,12,24,.72);border-left:3px solid #2fd3ff;
+  font-size:14px;line-height:1.45;color:#cfd8e8;min-height:20px}#menu .minfo:empty{display:none}
+#menu .minfo b{display:block;font:700 18px "Barlow Condensed",sans-serif;letter-spacing:1px;color:#fff;margin-bottom:4px;text-transform:uppercase}
+#menu .lbl{margin:2px 0 0;font-size:13px;color:#9fb0cc}
+#menu .lastm[hidden]{display:none}body:has(#menu.open) #camBtn{display:none}#menu .mme{margin-right:56px}
+#menu .lastm{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(6,12,24,.7);border:1px solid #23314d}
+#menu .lastm span{display:grid;gap:2px}#menu .lastm i{font-style:normal;font-size:13px;color:#9fb0cc}
+#menu .lastm button{min-height:44px;padding:6px 14px;display:grid;text-align:left}#menu .lastm button i{font-size:12px}
+#menu .mfoot{display:flex;gap:22px;align-items:center;padding:10px clamp(16px,4vw,48px) 16px;font-size:13px;color:#9fb0cc}
+#menu kbd{display:inline-block;min-width:22px;padding:1px 6px;margin-right:4px;border:1px solid #3a4a6a;border-bottom-width:2px;border-radius:5px;background:#0d1628;color:#fff;font:600 12px Barlow;text-align:center}
+#menu kbd.pa{border-radius:50%;background:#1d7a3a;border-color:#2fbf5c}#menu kbd.pb{border-radius:50%;background:#8a1f2b;border-color:#e0434f}
+#menu .rtag{margin-left:auto;font-style:normal;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:3px;color:#ff5a5a;display:none}body.reel #menu .rtag{display:inline}
+#menu .about{display:grid;gap:8px;padding:16px 18px;background:rgba(6,12,24,.75);font-size:14px;line-height:1.5;color:#cfd8e8}
+/* controls page */
+#menu .ctl{display:grid;gap:14px}
+#menu .ctl h3{margin:4px 0 0;font:700 18px "Barlow Condensed",sans-serif;letter-spacing:2px;color:#2fd3ff;text-transform:uppercase}
+#menu .ctabs{display:flex;gap:6px}#menu .ctabs button{min-height:38px;padding:4px 16px;background:#0d1628;border:1px solid #23314d;color:#cfd8e8;font:700 15px "Barlow Condensed",sans-serif;letter-spacing:1px}
+#menu .ctabs button.on{background:#0a9bea;color:#fff;border-color:#2fd3ff}
+#menu .kgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;padding:12px 14px;background:rgba(6,12,24,.75);font-size:14px}
+#menu .kgrid div{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.05);padding:3px 0}
+#menu .kgrid span{color:#cfd8e8}
+#menu .pad{width:100%;max-width:560px;height:auto;display:block}
+#menu .pad text{font:600 13px Barlow,sans-serif;fill:#e8eef8}#menu .pad .lb{font:700 12px Barlow;fill:#fff}
+/* dev log */
+#menu .dlog{display:grid;gap:14px;max-width:600px}
+#menu .dl{padding:14px 16px;background:rgba(6,12,24,.8);border-left:3px solid #2fd3ff;display:grid;gap:8px}
+#menu .dl h3{margin:0;font:700 20px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase}
+#menu .dl time{font-size:12px;color:#7f8ba3}#menu .dl p{margin:0;font-size:14px;line-height:1.45;color:#cfd8e8}
+#menu .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#menu .dgrid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#menu .dgrid figure{margin:0;display:grid;gap:4px}#menu .dgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#0d1628;display:block}
+#menu .dgrid figcaption{font-size:12px;color:#9fb0cc;text-align:center}
+@media (max-width:820px){#menu .mpages{grid-template-columns:1fr}#menu .minfo{display:none}#menu .mshade{background:rgba(5,9,18,.82)}}
+@media (max-width:560px),(max-height:520px){#menu .tiles{grid-template-columns:1fr 1fr;gap:6px}#menu .tile{min-height:64px;padding:8px 12px 8px 16px}#menu .tile b{font-size:18px}
+  #menu .tile.big{min-height:134px}#menu .tile.big b{font-size:26px}#menu .tile i{font-size:11px}#menu .mlogo b{font-size:26px}#menu .mlogo span{font-size:12px;letter-spacing:7px}
+  #menu .mhead{padding-top:10px}#menu .mfoot{display:none}#menu .mcrumb{display:none}#menu .dgrid,#menu .dgrid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}#menu .kgrid{grid-template-columns:1fr}}
+body.touch #menu [data-mode=editor]{display:none}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
@@ -35,7 +106,6 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 #board.tired .b .st{animation:tired .4s 3}@keyframes tired{50%{background:#ffd23f}}
 #last{position:fixed;top:42px;left:50%;transform:translateX(-50%);font:600 13px Barlow;color:var(--ink);text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;opacity:0;z-index:3}
 #last.show{animation:lastFade 1.6s ease-in forwards}@keyframes lastFade{0%,60%{opacity:.95}100%{opacity:0}}
-#menu .credits p{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
 #dev{position:fixed;right:10px;bottom:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:18px;opacity:.55;z-index:4;text-align:center}
 #dev:hover,body.dev #dev{opacity:1}
 /* touch controls: thumb pads on a phone or tablet, shown only during play */
@@ -65,15 +135,12 @@ body.touch #menu [data-mode=editor]{display:none}body.touch.playing #touch{displ
 @media (orientation:portrait){body.touch.playing:not(.portraitOk) #rotate{display:grid}}
 #rotate button{margin-top:14px;min-height:44px;padding:6px 16px;text-align:center}
 #bar,#info{display:none!important}body.dev #bar{display:flex!important}body.dev #info{display:block!important}
-#menu{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;padding:12px 0;background:radial-gradient(ellipse at center,rgba(8,10,16,.55),rgba(8,10,16,.88));z-index:6}
-#menu.open{display:grid}
 .ovl .card.wide{width:min(720px,calc(100% - 32px))}
 .chars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}@media (max-width:560px){.chars{grid-template-columns:repeat(2,1fr)}}
 .chars button{display:grid;gap:6px;padding:8px;border-radius:12px;background:#0f141d;border:2px solid #2c3547;color:var(--ink);text-align:center;cursor:pointer}
 .chars button img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#1b2231}
 .chars button b{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:1px}.chars button i{font-style:normal;font-size:12px;color:var(--dim)}
 .chars button.on{border-color:#ffd23f;box-shadow:0 0 0 2px rgba(255,210,63,.25)}
-#menu .ctag{color:#ffd23f;font-weight:600;font-size:.8em;margin-left:4px}
 #gearEd,#hbEd{position:fixed;top:10px;right:10px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 20px);overflow-y:auto;display:none;gap:8px;background:rgba(20,26,37,.94);border:1px solid #2c3547;border-radius:12px;padding:12px;z-index:8;font-size:13px}
 body.ge #gearEd,body.hb #hbEd{display:grid}body.ge #hud,body.ge #info,body.ge #touch,body.ge #board,body.ge #last,body.hb #hud,body.hb #info,body.hb #touch,body.hb #board,body.hb #last{display:none !important}
 .gpanel .ghead{display:flex;justify-content:space-between;align-items:center}.gpanel .ghead b{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:1px}
@@ -91,14 +158,8 @@ body.ge #gearEd,body.hb #hbEd{display:grid}body.ge #hud,body.ge #info,body.ge #t
 .gpanel input[type=text]{background:#0f141d;color:var(--ink);border:1px solid #2c3547;border-radius:6px;padding:5px;font:13px Barlow}
 .hblist{display:flex;flex-wrap:wrap;gap:4px}.hblist button{padding:4px 8px !important;font-size:12px !important}.hblist button i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 body.hb #camBtn{display:none}
-#menu .box{width:min(340px,calc(100% - 32px));display:grid;gap:8px;margin:auto}
 /* phone in landscape: a compact menu in two columns so everything fits without scrolling */
 @media (max-height:520px){
-  #menu .box{width:min(640px,calc(100% - 24px));grid-template-columns:1fr 1fr;gap:6px 10px;align-items:start}
-  #menu h1,#menu .sub,#menu .who,#menu #resume,#menu details{grid-column:1/-1}
-  #menu .box h1{font-size:30px;letter-spacing:4px}#menu .box h1 span{font-size:15px;letter-spacing:8px;margin-top:0}
-  #menu .box .sub{margin:0;font-size:12px}#menu .box button{min-height:44px;padding:5px 12px}#menu .box button b{font-size:16px}
-  #menu .lbl{grid-column:1/-1;margin:0}#menu .row3{grid-column:1/-1}
   .ovl .card{padding:12px;gap:8px}
 }
 @media (pointer: coarse){#camBtn{right:10px;top:62px}}
@@ -137,18 +198,10 @@ body.medal #hud,body.medal #info,body.medal #touch,body.medal #board,body.medal 
 body.ed #camBtn,body.ge #camBtn{display:none}
 #fsBtn{position:fixed;right:10px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;z-index:8;text-align:center;opacity:.8}
 body.fs #fsBtn{opacity:.45}
-#tapStart{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:radial-gradient(ellipse at center,#141a35,#05070f);text-align:center;cursor:pointer}
+#tapStart{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:radial-gradient(ellipse at 50% 35%,#13284d,#070b14 70%);text-align:center;cursor:pointer}
 body.needTap #tapStart{display:grid}
-#tapStart h1{font:700 40px/1 "Barlow Condensed",sans-serif;letter-spacing:5px;margin:0;color:#fff}#tapStart h1 span{display:block;font-size:20px;letter-spacing:10px;color:#ffd23f;margin-top:4px}
+#tapStart h1{font:800 44px/.95 "Barlow Condensed",sans-serif;letter-spacing:5px;margin:0;color:#eef3fb;transform:skewX(-8deg)}#tapStart h1 span{display:block;font-size:20px;letter-spacing:12px;color:#2fd3ff;margin-top:4px}
 #tapStart p{font:600 18px Barlow;color:#d5dbe5;margin:22px 0 0;animation:tapPulse 1.4s ease-in-out infinite}@keyframes tapPulse{50%{opacity:.45}}
-#menu h1{font:700 52px/1 "Barlow Condensed",sans-serif;letter-spacing:6px;margin:0;text-align:center}#menu h1 span{display:block;font-size:26px;letter-spacing:14px;color:#ffd23f;margin-top:4px;padding-left:14px}
-#menu .sub{margin:0 0 10px;text-align:center;color:var(--dim);font-size:14px}
-#menu button{min-height:54px;padding:8px 16px;display:grid}#menu button[hidden]{display:none}#menu button b{font-size:18px}
-#menu button:focus{outline:2px solid #6aa0ff;outline-offset:2px}
-#menu .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#menu .row3 button{min-height:44px;text-align:center;place-items:center}
-#menu .lbl{font-size:12px;color:var(--dim);margin:4px 0 -2px}
-#menu .who{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;color:var(--dim)}#menu .who b{color:var(--ink)}
-#menu .who button{min-height:36px;padding:4px 12px;display:inline-block}
 .ovl{position:fixed;inset:0;display:none;place-items:center;overflow-y:auto;padding:12px 0;background:rgba(8,10,16,.86);z-index:7}.ovl.open{display:grid}
 .ovl .card{width:min(380px,calc(100% - 32px));display:grid;gap:10px;background:#141a25;border:1px solid #2c3547;border-radius:14px;padding:18px}
 .ovl h2{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:2px;margin:0}
@@ -167,6 +220,7 @@ body.needTap #tapStart{display:grid}
 #career h3{font:600 12px Barlow;color:var(--dim);letter-spacing:1.5px;margin:6px 0 0}
 #career .ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 #career .ev button{display:grid;gap:2px;min-height:64px}#career .ev button[disabled]{opacity:.45;cursor:default}
+#career .carx{display:grid;grid-template-columns:1fr 1fr;gap:8px}#career .carx button{display:grid;gap:2px;text-align:left;padding:10px 12px;min-height:54px}#career .carx i{font-style:normal;font-size:12px;color:var(--dim)}
 #career .tree{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #career .br{display:grid;gap:6px;align-content:start}#career .br h4{margin:0;font:700 16px "Barlow Condensed",sans-serif;letter-spacing:1px}#career .br p{margin:0;font-size:11px;color:var(--dim);min-height:28px}
 #career .node{min-height:40px;text-align:center;display:grid;place-items:center;font-size:13px}#career .node.own{background:#1f4fd8;border-color:#5b83ff}#career .node[disabled]{opacity:.4;cursor:default}
@@ -178,7 +232,6 @@ body.needTap #tapStart{display:grid}
 #replay .flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .25s}
 #replay button{position:absolute;right:14px;bottom:calc(9vh + 10px);pointer-events:auto;min-height:40px;padding:6px 16px}
 body.replay #touch,body.replay #banner,body.replay #pop,body.replay #last{visibility:hidden}
-#menu button[disabled]{opacity:.45;cursor:default;pointer-events:none}
 #lobby .card{width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:10px}
 #lobby .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#lobby input{font:700 22px "Barlow Condensed",sans-serif;letter-spacing:6px;text-transform:uppercase;width:120px;text-align:center}
 #lobby .code{font:700 44px "Barlow Condensed",sans-serif;letter-spacing:10px;color:#ffd23f}#lobby .st{color:var(--dim);font-size:14px;min-height:20px}
@@ -208,7 +261,6 @@ body.replay #touch,body.replay #banner,body.replay #pop,body.replay #last{visibi
 img.flag{width:18px;height:13px;border-radius:2px;object-fit:cover;vertical-align:-2px;box-shadow:0 0 0 1px rgba(0,0,0,.35);flex:none}
 #board .cc{display:flex;align-items:center;gap:4px}
 #board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#board .cc{font-size:11px;opacity:.75;letter-spacing:1px}
-#menu details{margin-top:6px;color:var(--dim);font-size:13px;line-height:1.6}#menu summary{cursor:pointer;color:var(--ink)}#menu details b{color:var(--ink)}
 #banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:700 54px/1.05 "Barlow Condensed",sans-serif;letter-spacing:3px;text-align:center;text-shadow:0 4px 18px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .25s;z-index:5;white-space:nowrap}
 #banner small{display:block;font:600 20px Barlow;letter-spacing:1px;color:#d5dbe5}
 #banner.on{opacity:1}
@@ -234,7 +286,15 @@ button.on{background:var(--blue);border-color:#5b83ff}
 .dizzy b{position:absolute;left:-10px;right:-10px;top:-16px;text-align:center;font:700 13px "Barlow Condensed",sans-serif;letter-spacing:2px;color:#ffd23f;text-shadow:0 1px 4px #000}
 .dizzy u{position:absolute;left:12px;bottom:-8px;height:4px;background:#ffd23f;border-radius:2px;box-shadow:0 0 6px #ff9d00}
 #pop{position:fixed;left:0;top:0;font:700 40px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 2px 12px #e0262f;pointer-events:none;opacity:0}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:#0b0e14;font:600 16px Barlow;color:var(--dim)}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:50;background:radial-gradient(ellipse at 50% 35%,#13284d,#070b14 70%);font:600 15px Barlow;color:#9fb0cc;transition:opacity .45s}
+#load.done{opacity:0;pointer-events:none}
+#load .lbox{width:min(460px,86vw);display:grid;gap:14px}
+#load .llogo{display:grid;line-height:.9;text-align:center;transform:skewX(-8deg);animation:lPulse 2.4s ease-in-out infinite}
+#load .llogo b{font:800 54px "Barlow Condensed",sans-serif;letter-spacing:6px;color:#eef3fb}#load .llogo span{font:700 22px "Barlow Condensed",sans-serif;letter-spacing:16px;color:#2fd3ff}
+@keyframes lPulse{50%{opacity:.82}}
+#load .lbar{height:6px;background:#16213a;overflow:hidden;transform:skewX(-20deg)}#load .lbar i{display:block;height:100%;width:3%;background:linear-gradient(90deg,#1446b8,#2fd3ff);transition:width .25s}
+#load .lrow{display:flex;justify-content:space-between;font-size:13px}
+#load .ltip{margin:6px 0 0;min-height:42px;text-align:center;font:500 14px/1.45 Barlow;color:#cfd8e8}
 #info{position:fixed;left:16px;top:150px;color:var(--dim);font-size:13px;pointer-events:none;max-width:330px;line-height:1.6}#info b{color:var(--ink)}
 @media(max-width:600px){#info{display:none}button{padding:6px 9px}button i{display:none}#banner{font-size:38px}}
 body.ed #bar,body.ed #info,body.ed #board{display:none}
@@ -291,29 +351,79 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 <button id="camBtn" aria-label="Kamera açısı" title="Kamera (C)">🎥</button>
 <div id="tapStart" role="button" aria-label="Start"><div><h1>TAEKWONDO<span>CHAMPION</span></h1><p data-t="tap"></p></div></div>
 <div id="rotate"><div><div>⟳</div><p data-t="rotate"></p><button id="rotOk" data-t="anyway"></button></div></div>
-<div id="menu" class="open" role="dialog" aria-label="Ana menü"><div class="box">
-  <h1>TAEKWONDO<span>CHAMPION</span></h1><p class="sub" id="menuSub">2.5D tekvando dövüşü</p>
-  <button id="resume" hidden><b>Devam et</b><i>Esc</i></button>
-  <div class="who"><span>Sporcu: <b id="meTxt">—</b></span><button id="profBtn">Değiştir</button></div>
-  <button id="charBtn"><b>Karakter <span id="charTxt" class="ctag"></span></b><i>dört sporcu · seçme ekranı</i></button>
-  <button id="careerBtn" class="k"><b>Kariyer</b><i>kuşak al · yetenek ağacı · dört kademe turnuva</i></button>
-  <button id="trnBtn"><b>Antrenman oyunları</b><i>ped · mesafe · kombo — madalya, uzmanlık, XP</i></button>
-  <button id="shopBtn"><b>Dükkan <span class="coin" id="coinTxt"></span></b><i>sevinç · saha girişi</i></button>
-  <button id="couchBtn"><b>2 Oyuncu</b><i>aynı ekranda karşılıklı</i></button>
-  <button id="onlineBtn" disabled><b>Çevrimiçi</b><i>çok yakında</i></button>
-  <button data-mode="tour"><b>Turnuva</b><i>8 sporcu · çeyrek final, yarı final, final</i></button>
-  <div class="lbl">Hızlı maç · 3 raunttan 2 · <span id="rdLen">1 dk</span></div>
-  <div class="row3"><button data-mode="match" data-lv="easy"><b>Kolay</b></button><button data-mode="match" data-lv="medium"><b>Orta</b></button><button data-mode="match" data-lv="hard"><b>Zor</b></button></div>
-  <button data-mode="dummy"><b>Antrenman</b><i>rakip hareketsiz · süre yok</i></button>
-  <button data-mode="editor"><b>Animasyon editörü</b><i>tekmeleri keyframe ile düzenle</i></button>
-  <button data-mode="gear"><b>Ekipman editörü</b><i>kask · hogu · eldiven yeri ve boyu</i></button>
-  <button data-mode="hitbox"><b>Hitbox editörü</b><i>yelek ve kask sensör bölgeleri</i></button>
-  <button id="setBtn"><b>Ayarlar</b><i>dil · raunt süresi · grafik · efektler</i></button>
-  <details><summary>Kontroller</summary><div id="helpTxt"></div></details>
-  <details class="credits"><summary>Hakkında</summary><p>Taekwondo Champion · v0.9 · Çağrı Çıbuk<br>
-    Three.js (MIT) · flag-icons (MIT) · Barlow / Barlow Condensed yazı tipleri (SIL OFL 1.1)<br>
-    Sporcu ve hakem modelleri Meshy ile üretildi.</p></details>
-</div></div>
+<div id="menu" class="open" role="dialog" aria-label="Ana menü">
+  <div class="mshade"></div>
+  <header class="mhead">
+    <div class="mlogo"><b>TAEKWONDO</b><span>CHAMPION</span></div>
+    <div class="mcrumb" id="mCrumb"></div>
+    <div class="mme"><span class="who"><b id="meTxt">—</b><em id="charTxt" class="ctag"></em></span><span class="coin" id="coinTxt"></span></div>
+  </header>
+  <p class="sub" id="menuSub">2.5D tekvando dövüşü</p>
+  <main class="mpages">
+    <section class="mpage on" data-page="home">
+      <div class="tiles">
+        <button id="careerBtn" class="tile big k" data-info="Kuşak kuşak yüksel: kulüpten dünya şampiyonasına dört kademe turnuva, yetenek ağacı, uzmanlıklar, antrenman oyunları ve mağaza."><em>01</em><b>Kariyer</b><i>kuşak · turnuvalar · antrenman · mağaza</i></button>
+        <button class="tile" data-go="quick" data-info="3 raunttan 2'yi alan kazanır. Kolay, orta ya da zor bir rakip seç."><em>02</em><b>Hızlı maç</b><i>kolay · orta · zor</i></button>
+        <button class="tile" data-go="modes" data-info="Turnuva, aynı ekranda 2 oyuncu ve serbest antrenman."><em>03</em><b>Diğer modlar</b><i>turnuva · 2 oyuncu · serbest antrenman</i></button>
+        <button class="tile" data-go="player" data-info="Adın, ülken ve sporcunun görünümü."><em>04</em><b>Sporcum</b><i>profil · görünüm</i></button>
+        <button class="tile" data-go="settings" data-info="Oyun, grafik ve ses ayarları; klavye ve gamepad tuşları; geliştirici araçları."><em>05</em><b>Ayarlar</b><i>oyun · kontroller · geliştirici</i></button>
+        <button class="tile" data-go="devlog" data-info="Yeni hareketler, arenalar ve sporcular: oyunda neler değişti."><em>06</em><b>Geliştirici günlüğü</b><i>yeni hareketler · arenalar · sporcular</i></button>
+      </div>
+      <div class="lastm" id="lastMatch" hidden><span><b>Son maç</b><i id="lastTxt"></i></span><button id="hlSave"><b>Özeti kaydet</b><i>en iyi anlar · dosya</i></button></div>
+    </section>
+    <section class="mpage" data-page="quick">
+      <div class="tiles">
+        <button class="tile" data-mode="match" data-lv="easy" data-info="Rakip yavaş, az blok yapar. Tekniklerini dene."><em>K</em><b>Kolay</b><i>ilk maçlar için</i></button>
+        <button class="tile" data-mode="match" data-lv="medium" data-info="Rakip mesafeyi okur, kontra atar, blok yapar."><em>O</em><b>Orta</b><i>dengeli rakip</i></button>
+        <button class="tile" data-mode="match" data-lv="hard" data-info="Rakip hızlı, sıkı blok yapar, uzmanlıkları var."><em>Z</em><b>Zor</b><i>uluslararası seviye</i></button>
+      </div>
+      <p class="lbl">Hızlı maç · 3 raunttan 2 · raunt <span id="rdLen">1 dk</span></p>
+    </section>
+    <section class="mpage" data-page="modes">
+      <div class="tiles">
+        <button class="tile" data-mode="tour" data-info="8 sporcu, tek eleme: çeyrek final, yarı final, final. Madalya töreniyle."><b>Turnuva</b><i>8 sporcu · madalya töreni</i></button>
+        <button class="tile" id="couchBtn" data-info="Aynı ekranda iki kişi: klavyeyi paylaşın ya da iki gamepad bağlayın."><b>2 Oyuncu</b><i>aynı ekranda karşılıklı</i></button>
+        <button class="tile" data-mode="dummy" data-info="Rakip hareketsiz, süre yok: tekniklerini ve mesafeyi dene."><b>Serbest antrenman</b><i>rakip hareketsiz · süre yok</i></button>
+        <button class="tile" id="onlineBtn" disabled data-info="Çevrimiçi maç yakında."><b>Çevrimiçi</b><i>çok yakında</i></button>
+      </div>
+    </section>
+    <section class="mpage" data-page="player">
+      <div class="tiles">
+        <button class="tile" id="profBtn" data-info="Skor tabelasında ve salon ekranlarında görünen ad ve ülke."><b>Profil</b><i>ad · ülke</i></button>
+        <button class="tile" id="charBtn" data-info="Dört farklı görünümden birini seç."><b>Görünüm</b><i>dört sporcu görünümü</i></button>
+      </div>
+    </section>
+    <section class="mpage" data-page="settings">
+      <div class="tiles">
+        <button class="tile" id="setBtn" data-info="Dil, raunt süresi, grafik kalitesi, kamera, salon, efektler, ses."><b>Oyun ayarları</b><i>dil · raunt · grafik · ses</i></button>
+        <button class="tile" data-go="controls" data-info="Klavye tuşları, gamepad düzeni ve teknik kombinasyonları."><b>Kontroller</b><i>klavye · gamepad · teknikler</i></button>
+        <button class="tile" data-go="dev" data-info="Animasyon, ekipman ve hitbox editörleri. Oyunu geliştirmek için."><b>Geliştirici araçları</b><i>animasyon · ekipman · hitbox</i></button>
+        <button class="tile" data-go="about" data-info="Sürüm ve emeği geçenler."><b>Hakkında</b><i>sürüm · lisanslar</i></button>
+      </div>
+    </section>
+    <section class="mpage" data-page="dev">
+      <div class="tiles">
+        <button class="tile" data-mode="editor" data-info="Tekmeleri keyframe keyframe düzenle, süre ve vuruş zamanını ayarla, JSON olarak dışa aktar."><b>Animasyon editörü</b><i>tekmeleri keyframe ile düzenle</i></button>
+        <button class="tile" data-mode="gear" data-info="Kask, hogu ve eldivenin yerini ve boyunu ayarla."><b>Ekipman editörü</b><i>kask · hogu · eldiven</i></button>
+        <button class="tile" data-mode="hitbox" data-info="Yelek ve kask sensör bölgelerini düzenle."><b>Hitbox editörü</b><i>yelek ve kask sensörleri</i></button>
+      </div>
+    </section>
+    <section class="mpage" data-page="controls"><div class="ctl" id="ctlPage"></div><div id="helpTxt" hidden></div></section>
+    <section class="mpage" data-page="devlog"><div class="dlog" id="devlog"></div></section>
+    <section class="mpage" data-page="about"><div class="about"><p><b>Taekwondo Champion</b> · v0.9 · Çağrı Çıbuk</p><p>Three.js (MIT) · flag-icons (MIT) · Barlow / Barlow Condensed yazı tipleri (SIL OFL 1.1)</p><p>Sporcu ve hakem modelleri Meshy ile üretildi. Hareketler motion capture ile kaydedildi.</p></div></section>
+    <section class="mpage" data-page="pause">
+      <div class="tiles">
+        <button id="resume" class="tile k" data-info="Maça dön."><b>Devam et</b><i>Esc</i></button>
+        <button class="tile" data-go="controls" data-info="Tuşlar ve teknikler."><b>Kontroller</b><i>klavye · gamepad</i></button>
+        <button class="tile" id="setBtn2" data-info="Oyun ayarları."><b>Ayarlar</b><i>grafik · ses · kamera</i></button>
+        <button class="tile" id="quitBtn" data-info="Maçı bırak, ana menüye dön."><b>Ana menü</b><i>maçı bırak</i></button>
+      </div>
+    </section>
+    <aside class="minfo" id="mInfo"></aside>
+  </main>
+  <footer class="mfoot"><span><kbd>↑↓←→</kbd> gez</span><span><kbd>Enter</kbd><kbd class="pa">A</kbd> seç</span><span><kbd>Esc</kbd><kbd class="pb">B</kbd> geri</span><em class="rtag">● TEKRAR · AĞIR ÇEKİM</em></footer>
+  <div hidden><button id="trnBtn"></button><button id="shopBtn"></button></div>
+</div>
 <div id="banner"></div>
 <div id="replay" aria-live="polite"><i class="bar t"></i><i class="bar b"></i><div class="tag"><b>● TEKRAR</b><span id="rpTitle"></span><em id="rpLbl"></em></div><div class="flash" id="rpFlash"></div><button id="rpSkip">Geç ›</button></div>
 <div id="prof" class="ovl" role="dialog" aria-label="Sporcu profili"><form class="card" id="profForm">
@@ -447,7 +557,12 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 </div>
 <div id="dlg"><div><h3 id="dlgT" style="margin:0 0 8px">JSON</h3><textarea id="dlgX" spellcheck="false"></textarea><div class="row"><button id="dlgOk">Yükle</button><button id="dlgX2">Kapat</button></div></div></div>
 <div id="pop"></div>
-<div id="load">Model yükleniyor… <span id="pct"></span></div>
+<div id="load"><div class="lbox">
+  <div class="llogo"><b>TAEKWONDO</b><span>CHAMPION</span></div>
+  <div class="lbar"><i id="ldBar"></i></div>
+  <div class="lrow"><span id="ldStage">Sporcular yükleniyor…</span><span id="pct"></span></div>
+  <p class="ltip" id="ldTip"></p>
+</div></div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -494,6 +609,71 @@ const L = (tr, en) => (LANG === 'en' ? en : tr), LT = L;
 const I18N = (() => {
   const P = [
     // menu and overlays
+    ["Kuşak kuşak yüksel: kulüpten dünya şampiyonasına dört kademe turnuva, yetenek ağacı, uzmanlıklar, antrenman oyunları ve mağaza.", "Rise belt by belt: four tournament tiers from the club to the world championships, skill tree, mastery, training games and the shop."],
+    ["kuşak · turnuvalar · antrenman · mağaza", "belts · events · training · shop"],
+    ["3 raunttan 2'yi alan kazanır. Kolay, orta ya da zor bir rakip seç.", "Best of three rounds. Pick an easy, medium or hard opponent."],
+    ["Turnuva, aynı ekranda 2 oyuncu ve serbest antrenman.", "Tournament, two players on one screen and free training."],
+    ["turnuva · 2 oyuncu · serbest antrenman", "tournament · 2 players · free training"],
+    ["Adın, ülken ve sporcunun görünümü.", "Your name, country and your athlete's look."],
+    ["Oyun, grafik ve ses ayarları; klavye ve gamepad tuşları; geliştirici araçları.", "Game, graphics and sound settings; keyboard and gamepad controls; developer tools."],
+    ["oyun · kontroller · geliştirici", "game · controls · developer"],
+    ["Yeni hareketler, arenalar ve sporcular: oyunda neler değişti.", "New moves, arenas and athletes: what changed in the game."],
+    ["yeni hareketler · arenalar · sporcular", "new moves · arenas · athletes"],
+    ["Geliştirici günlüğü", "Dev log"],
+    ["Diğer modlar", "Other modes"],
+    ["Sporcum", "My athlete"],
+    ["Hızlı maç", "Quick match"],
+    ["Rakip yavaş, az blok yapar. Tekniklerini dene.", "Slow opponent, blocks little. Try your techniques."],
+    ["ilk maçlar için", "for your first matches"],
+    ["Rakip mesafeyi okur, kontra atar, blok yapar.", "Reads the distance, counters and blocks."],
+    ["dengeli rakip", "a fair fight"],
+    ["Rakip hızlı, sıkı blok yapar, uzmanlıkları var.", "Fast, blocks well, has specialities."],
+    ["uluslararası seviye", "international level"],
+    ["8 sporcu, tek eleme: çeyrek final, yarı final, final. Madalya töreniyle.", "8 athletes, single elimination: quarter-final, semi-final, final. With a medal ceremony."],
+    ["8 sporcu · madalya töreni", "8 athletes · medal ceremony"],
+    ["Aynı ekranda iki kişi: klavyeyi paylaşın ya da iki gamepad bağlayın.", "Two people on one screen: share the keyboard or plug in two gamepads."],
+    ["Rakip hareketsiz, süre yok: tekniklerini ve mesafeyi dene.", "Still opponent, no clock: try your techniques and distances."],
+    ["Serbest antrenman", "Free training"],
+    ["Çevrimiçi maç yakında.", "Online matches coming soon."],
+    ["Skor tabelasında ve salon ekranlarında görünen ad ve ülke.", "The name and country on the scoreboard and the hall screens."],
+    ["ad · ülke", "name · country"],
+    ["Dört farklı görünümden birini seç.", "Pick one of four looks."],
+    ["dört sporcu görünümü", "four athlete looks"],
+    ["Görünüm", "Look"],
+    ["Dil, raunt süresi, grafik kalitesi, kamera, salon, efektler, ses.", "Language, round length, graphics quality, camera, hall, effects, sound."],
+    ["Oyun ayarları", "Game settings"],
+    ["dil · raunt · grafik · ses", "language · round · graphics · sound"],
+    ["Klavye tuşları, gamepad düzeni ve teknik kombinasyonları.", "Keyboard keys, gamepad layout and technique inputs."],
+    ["klavye · gamepad · teknikler", "keyboard · gamepad · techniques"],
+    ["Animasyon, ekipman ve hitbox editörleri. Oyunu geliştirmek için.", "Animation, gear and hitbox editors, for working on the game."],
+    ["Geliştirici araçları", "Developer tools"],
+    ["animasyon · ekipman · hitbox", "animation · gear · hitbox"],
+    ["Sürüm ve emeği geçenler.", "Version and credits."],
+    ["sürüm · lisanslar", "version · licences"],
+    ["Tekmeleri keyframe keyframe düzenle, süre ve vuruş zamanını ayarla, JSON olarak dışa aktar.", "Edit kicks key by key, set their length and hit window, export as JSON."],
+    ["Kask, hogu ve eldivenin yerini ve boyunu ayarla.", "Fit the helmet, trunk protector and gloves."],
+    ["kask · hogu · eldiven", "helmet · protector · gloves"],
+    ["Yelek ve kask sensör bölgelerini düzenle.", "Edit the protector and helmet sensor areas."],
+    ["yelek ve kask sensörleri", "protector and helmet sensors"],
+    ["Maça dön.", "Back to the match."],
+    ["Tuşlar ve teknikler.", "Keys and techniques."],
+    ["klavye · gamepad", "keyboard · gamepad"],
+    ["Oyun ayarları.", "Game settings."],
+    ["grafik · ses · kamera", "graphics · sound · camera"],
+    ["Maçı bırak, ana menüye dön.", "Leave the match and return to the main menu."],
+    ["Ana menü", "Main menu"],
+    ["maçı bırak", "leave the match"],
+    ["Son maç", "Last match"],
+    ["Özeti kaydet", "Save highlights"],
+    ["en iyi anlar · dosya", "best moments · file"],
+    ["● TEKRAR · AĞIR ÇEKİM", "● REPLAY · SLOW MOTION"],
+    ["Hızlı maç · 3 raunttan 2 · raunt", "Quick match · best of 3 · round"],
+    ["Sporcular yükleniyor…", "Loading the athletes…"],
+    ["Hareketler motion capture ile kaydedildi.", "Moves recorded with motion capture."],
+    ["kolay · orta · zor", "easy · medium · hard"],
+    ["profil · görünüm", "profile · look"],
+    ["Kontroller", "Controls"],
+    ["Hakkında", "About"],
     ['2.5D tekvando dövüşü', '2.5D taekwondo fighter'], ['Devam et', 'Resume'], ['Sporcu:', 'Fighter:'], ['Değiştir', 'Change'],
     ['Turnuva', 'Tournament'], ['Kariyer', 'Career'], ['HEDEF', 'TARGET'], ['kuşak al · yetenek ağacı · dört kademe turnuva', 'earn belts · skill tree · four tiers of events'], ['8 sporcu · çeyrek final, yarı final, final', '8 fighters · quarterfinal, semifinal, final'],
     ['Hızlı maç · 3 raunttan 2 ·', 'Quick match · best of 3 rounds ·'], ['Kolay', 'Easy'], ['Orta', 'Medium'], ['Zor', 'Hard'],
@@ -589,7 +769,7 @@ const I18N = (() => {
   if (LANG !== 'en') return { tx: (s) => s };
   const mine = new WeakMap();
   const node = (n) => { const d = n.data; if (mine.get(n) === d) return; const e = tx(d); mine.set(n, e); if (e !== d) n.data = e; };
-  const ATTRS = ['title', 'aria-label', 'placeholder'];
+  const ATTRS = ['title', 'aria-label', 'placeholder', 'data-info'];
   const el = (e) => { for (const a of ATTRS) { const v = e.getAttribute && e.getAttribute(a); if (v) { const t = tx(v); if (t !== v) e.setAttribute(a, t); } } };
   const walk = (root) => {
     if (root.nodeType === 3) return node(root);
@@ -1158,7 +1338,15 @@ function setupRig(R, g) {
   initRest(R);
   R.hipRest = R.B.hips.position.clone();
 }
-const fail = (err) => { const el = document.getElementById('load'); if (el) el.textContent = 'Model yüklenemedi: ' + (err && err.message || err); };
+// loading screen: rotating tips while the athletes download
+const LD_TIPS = { i: 0, tr: ['Dönerek tekmeler gövdeye 4, kafaya 5 puan.', 'Tekme tam açıldığı anda, sensörün ortasına gelirse puan kesin.', 'İtme tekmesiyle rakibi çizgiye sıkıştır: çizgiyi geçen gam-jeom alır.',
+  'Tekmeyi basılı tutarsan yüklenir: daha sert ama rakip görür.', 'Aynı tekmeyi art arda atma, rakip okur ve tekme yumuşar.', 'Ön ayak dollyo ayağı indirmeden tekrar atılabilir.'],
+  en: ['Spinning kicks score 4 to the trunk, 5 to the head.', 'A kick that lands fully extended on the middle of the sensor always scores.', 'Push kicks drive the opponent to the line: whoever crosses it gets a gam-jeom.',
+  'Hold a kick to load it: harder, but the opponent sees it coming.', 'Repeating the same kick gets it read and it lands softer.', 'The front-leg roundhouse can be repeated without putting the foot down.'] };
+{ const tip = () => { const el = document.getElementById('ldTip'); if (!el) return; const lang = (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1') || '{}').lang; } catch { return null; } })() || (navigator.language || 'tr').slice(0, 2);
+    const T = lang === 'en' ? LD_TIPS.en : LD_TIPS.tr; el.textContent = T[LD_TIPS.i++ % T.length]; };
+  tip(); LD_TIPS.id = setInterval(tip, 3200); }
+const fail = (err) => { const el = document.getElementById('ldStage'); if (el) el.textContent = 'Model yüklenemedi: ' + (err && err.message || err); };
 // The page's security policy blocks data: URIs, so each base64 buffer is decoded here and packed into an in-memory GLB.
 const prog = {};
 async function fetchModel(url) {
@@ -1172,6 +1360,7 @@ async function fetchModel(url) {
     const el = document.getElementById('pct'), all = Object.values(prog);
     const got = all.reduce((a, p) => a + p.got, 0), tot = all.reduce((a, p) => a + p.total, 0);
     if (el) el.textContent = tot && all.length >= 2 ? Math.round(got / tot * 100) + '%' : (got / 1048576).toFixed(1) + ' MB';
+    const bar = document.getElementById('ldBar'); if (bar && tot) bar.style.width = Math.max(3, Math.round(got / tot * 92)) + '%';
   }
   const gltf = JSON.parse(await new Blob(parts).text());
   // warm the browser cache for the textures, retrying a flaky request, so the loader doesn't drop one
@@ -1194,22 +1383,15 @@ async function fetchModel(url) {
 }
 // Both fighters are the same athlete model (black belt dobok, no gear) in one of four looks; helmet, trunk protector
 // and gloves are separate meshes skinned to the same skeleton — blue for CHUNG, red for HONG.
+// four looks, named by number only; nobody is sorted into one by where they come from
 const LOOKS = [
-  { id: 'N', tr: 'Nötr', en: 'Neutral' }, { id: 'A', tr: 'Doğu Asyalı', en: 'East Asian' },
-  { id: 'B', tr: 'Siyahi / Afrika kökenli', en: 'Black / African descent' }, { id: 'M', tr: 'Orta Doğulu', en: 'Middle Eastern' },
+  { id: 'N', tr: 'Görünüm 1', en: 'Look 1' }, { id: 'A', tr: 'Görünüm 2', en: 'Look 2' },
+  { id: 'B', tr: 'Görünüm 3', en: 'Look 3' }, { id: 'M', tr: 'Görünüm 4', en: 'Look 4' },
 ];
-// a fighter's look follows the country (weighted, but always the same for the same name), unless the player picked one
-const LOOK_BY = { A: ['KOR', 'CHN', 'JPN', 'TPE', 'THA', 'VIE', 'PHI'], M: ['EGY', 'JOR', 'KSA', 'UAE', 'MAR', 'TUN', 'IRI'], B: ['CIV'] };
-const LOOK_MIX = { KAZ: { A: 0.6, N: 0.4 }, UZB: { A: 0.4, N: 0.6 }, TUR: { N: 0.7, M: 0.3 }, AZE: { N: 0.6, M: 0.4 }, IND: { N: 0.6, M: 0.4 },
-  BRA: { N: 0.6, B: 0.4 }, USA: { N: 0.6, B: 0.4 }, FRA: { N: 0.65, B: 0.25, M: 0.1 }, GBR: { N: 0.7, B: 0.3 }, CAN: { N: 0.7, B: 0.2, A: 0.1 },
-  DOM: { B: 0.6, N: 0.4 }, COL: { N: 0.8, B: 0.2 }, NED: { N: 0.8, B: 0.2 }, GER: { N: 0.85, M: 0.15 }, AUS: { N: 0.8, A: 0.2 } };
+// a rival's look comes from their name alone (always the same for the same name), evenly over the four
 function lookFor(code, name) {
-  for (const k in LOOK_BY) if (LOOK_BY[k].includes(code)) return k;
-  const mix = LOOK_MIX[code]; if (!mix) return 'N';
-  let h = 7; for (const ch of String(name || '') + code) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  let u = (h % 1000) / 1000;
-  for (const k in mix) { if ((u -= mix[k]) < 0) return k; }
-  return 'N';
+  let h = 2166136261; for (const ch of String(name || '') + '|' + code) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return LOOKS[(h >>> 0) % LOOKS.length].id;
 }
 const LOOK_TEX = {};
 const texLoad0 = (u, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load(u, (t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no));
@@ -1289,7 +1471,7 @@ Promise.all([fetchModel(MOBILE ? 'athlete_lo.json' : 'athlete.json'), fetchModel
   fighter.position.x = -0.15; opp.position.x = OPP_X; updateOpponent(0, 0, false);
   if (TEST) { GAME.mode = 'dummy'; GAME.paused = false; document.getElementById('menu').classList.remove('open'); }
   else { showMenu(); if (!ME) openProfile(); }
-  document.getElementById('load').remove();
+  { const ld = document.getElementById('load'); document.getElementById('ldBar').style.width = '100%'; clearInterval(LD_TIPS.id); ld.classList.add('done'); setTimeout(() => ld.remove(), 500); }
   requestAnimationFrame(loop);
 }).catch(fail);
 
@@ -2360,7 +2542,7 @@ function botThink(dt) {
 // headless runner: one whole match between two AI levels, ticked at 60 Hz with no drawing
 const SIMAPI = {
   start(pl, ol, opts = {}) {
-    SIM.run = true; SIM.bot = true; SIM.pl = AI_LEVELS[pl]; SIM.switch = opts.switch ?? 0;
+    SIM.run = true; SIM.bot = true; SIM.pl = AI_LEVELS[pl]; SIM.switch = opts.switch ?? 0; SIM.rec = !!opts.rec; if (HL.play) { HL.play = null; HL.saved = null; document.body.classList.remove('replay'); } if (SIM.rec) hlReset();
     SIM.cur = { pl, ol, sw: SIM.switch, tech: [{}, {}], pen: [], ko: null, crits: 0, ticks: 0 }; SIM.att = [null, null];
     Object.assign(BOT, { think: 0, goal: 0, plan: null, sawKick: false, blockT: 0 });
     if (!ME) ME = { name: 'BOT', code: 'TUR' };
@@ -2373,6 +2555,7 @@ const SIMAPI = {
   },
   // frame-exact stepping for screenshots: n logic steps (camera follows), then one drawn frame
   step(n = 1) { for (let i = 0; i < n; i++) { if (HL.play) hlStep(1 / 60); else { tick(1 / 60); frame(1 / 60); } } hud(); POST.render(); },
+  hl(n = 6) { return hlExport(hlPick(null, n)); },
   hold(on) { SIM.run = on; if (!on) { clock.getDelta(); requestAnimationFrame(loop); } },
   run(n = 3000) {                     // returns the match record once it is over
     const dt = 1 / 60;
@@ -3070,7 +3253,7 @@ function menuOpen() { return document.getElementById('menu').classList.contains(
 function keyDown(k, repeat) {
   if (GE.on) { if (k === 'escape') closeGear(); return; }
   if (MED.on) { if (MED.t > 1.5) medEnd(); return; }
-  if (TRN.on && k === 'escape') { trnStop(false); GAME.mode = 'menu'; showMenu(); return; }
+  if (TRN.on && k === 'escape') { trnStop(false); GAME.mode = 'menu'; showMenu(); if (TRN.fromCareer) openCareer(); else openTraining(); return; }
   if (HBE.on) { if (k === 'escape') closeHB(); return; }
   if (NET.guest && !menuOpen() && !document.querySelector('.ovl.open')) {
     if (k === 'escape') { showMenu(); return; }
@@ -3080,10 +3263,9 @@ function keyDown(k, repeat) {
   if (document.querySelector('.ovl.open')) return;
   if (menuOpen()) {                                      // menu: arrows move focus, A / Enter choose, Esc resumes
     if (repeat) return;
-    const bs = [...document.querySelectorAll('#menu button:not([hidden])')], i = bs.indexOf(document.activeElement);
-    if (k === 'arrowdown' || k === 'arrowup') (bs[(Math.max(i, 0) + (k === 'arrowdown' ? 1 : bs.length - 1)) % bs.length] || bs[0]).focus();
-    else if ((k === 'k' || k === 'enter') && pad.fromPad && i >= 0) bs[i].click();
-    else if (k === 'escape' && !document.getElementById('resume').hidden) hideMenu();
+    if (k.startsWith('arrow')) menuMove(k);
+    else if ((k === 'k' || k === 'enter') && pad.fromPad && menuButtons().includes(document.activeElement)) document.activeElement.click();
+    else if (k === 'escape' || (k === 'l' && pad.fromPad)) menuBack();
     return;
   }
   if (k === 'escape') { if (GAME.mode === 'match' || GAME.mode === 'dummy') showMenu(); return; }
@@ -4232,7 +4414,7 @@ function hlApply(a, b, u) {
 }
 function hlReset() { HL.ring = []; HL.pend = []; HL.clips = []; HL.last = -1; }
 function hlRecord() {
-  if (GAME.mode !== 'match' || SIM.bot || !P1.mesh || HL.play) return;
+  if (GAME.mode !== 'match' || (SIM.bot && !SIM.rec) || !P1.mesh || HL.play) return;
   if (time - HL.last >= 1 / 30) {
     HL.last = time; HL.ring.push({ t: time, f: hlSnap() });
     while (HL.ring.length && HL.ring[0].t < time - 4) HL.ring.shift();
@@ -4244,7 +4426,7 @@ function hlCut(e) {
   if (fr.length >= 8) HL.clips.push(Object.assign(e, { fr }));
 }
 function hlEvent(who, pts, zone, wp) {
-  if (GAME.mode !== 'match' || SIM.bot) return;
+  if (GAME.mode !== 'match' || (SIM.bot && !SIM.rec)) return;
   HL.pend.push({ t: time, who, w: pts, label: `${NM(who)} · +${pts} ${zone}`, x: wp.x, y: wp.y, round: GAME.round });
 }
 function hlBoost(loser, w, word, back = 1.5) {   // a knock-down or knock-out raises the hit that caused it
@@ -4258,6 +4440,73 @@ function hlPick(round, n) {                  // best moments (round, or the whol
   return C.sort((a, b) => a.round - b.round || a.t - b.t);
 }
 const HL_ANG = ['side', 'shoulder', 'orbit', 'front'];
+// ---- saving highlights: the best moments of a match as a small file (positions mm, rotations as int16 quaternions).
+// Files like this, placed in reels/ and listed in reels/index.json, play behind the main menu in slow motion.
+function hlExport(clips) {
+  const N = hlNodes().length, out = { v: 1, nodes: N, made: new Date().toISOString().slice(0, 10), clips: [] };
+  for (const c of clips) {
+    const q = new Int16Array(c.fr.length * N * 7);
+    c.fr.forEach((r, fi) => { for (let i = 0; i < N; i++) { const j = i * 10, o = (fi * N + i) * 7;
+      q[o] = Math.round(r.f[j] * 1000); q[o + 1] = Math.round(r.f[j + 1] * 1000); q[o + 2] = Math.round(r.f[j + 2] * 1000);
+      for (let k = 0; k < 4; k++) q[o + 3 + k] = Math.round(clamp(r.f[j + 3 + k], -1, 1) * 32767); } });
+    let bin = ''; const u8 = new Uint8Array(q.buffer); for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    out.clips.push({ label: c.label, who: c.who, w: c.w, x: +c.x.toFixed(3), y: +c.y.toFixed(3), t: +(c.t - c.fr[0].t).toFixed(3),
+      ts: c.fr.map(r => +(r.t - c.fr[0].t).toFixed(3)), data: btoa(bin) });
+  }
+  return JSON.stringify(out);
+}
+function hlImport(j) {
+  const N = hlNodes().length; if (!j || j.nodes !== N) return [];
+  return j.clips.map(c => {
+    const u8 = Uint8Array.from(atob(c.data), ch => ch.charCodeAt(0)), q = new Int16Array(u8.buffer);
+    const fr = c.ts.map((t, fi) => { const f = new Float32Array(N * 10);
+      for (let i = 0; i < N; i++) { const o = (fi * N + i) * 7, jj = i * 10;
+        f[jj] = q[o] / 1000; f[jj + 1] = q[o + 1] / 1000; f[jj + 2] = q[o + 2] / 1000;
+        _hq.set(q[o + 3] / 32767, q[o + 4] / 32767, q[o + 5] / 32767, q[o + 6] / 32767).normalize();
+        f[jj + 3] = _hq.x; f[jj + 4] = _hq.y; f[jj + 5] = _hq.z; f[jj + 6] = _hq.w; f[jj + 7] = f[jj + 8] = f[jj + 9] = 1; }
+      return { t, f }; });
+    return { label: c.label, who: c.who, w: c.w, x: c.x, y: c.y, t: c.t, fr };
+  });
+}
+function hlDownload() {
+  const clips = hlPick(null, 8); if (!clips.length) { say(L('Kaydedilecek an yok', 'No moments to save')); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([hlExport(clips)], { type: 'application/json' }));
+  a.download = 'tkd-highlights-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  say(L(`${clips.length} an kaydedildi`, `${clips.length} moments saved`));
+}
+// ---- the main menu's background: saved highlights in slow motion, from a slowly drifting cinematic camera
+const REEL = { clips: [], i: 0, pt: 0, saved: null, on: false, ang: 0, loaded: false };
+function reelLoad() {
+  if (REEL.loaded) return; REEL.loaded = true;
+  fetch('reels/index.json').then(r => r.ok ? r.json() : []).then(list => Promise.all((list || []).slice(0, MOBILE ? 2 : 99).map(f => fetch('reels/' + f).then(r => r.ok ? r.json() : null).catch(() => null))))
+    .then(js => { for (const j of js) REEL.clips.push(...hlImport(j)); REEL.clips.sort(() => Math.random() - 0.5); }).catch(() => {});
+}
+const reelWanted = () => REEL.clips.length && menuOpen() && GAME.mode === 'menu' && !HL.play && !MED.on && P1.mesh && P2.mesh;
+function reelStart() {
+  REEL.saved = hlSnap(); REEL.on = true; REEL.i = Math.floor(Math.random() * REEL.clips.length); REEL.pt = REEL.clips[REEL.i].fr[0].t; REEL.ang = Math.random() * 6.28;
+  REEL.vis = [opp.visible, RF.root.visible]; opp.visible = true; RF.root.visible = false; document.body.classList.add('reel');   // the referee would stand between them
+}
+function reelStop() {
+  if (!REEL.on) return; REEL.on = false; document.body.classList.remove('reel');
+  if (REEL.saved) hlApply(REEL.saved, REEL.saved, 0); REEL.saved = null;
+  opp.visible = REEL.vis[0]; RF.root.visible = REEL.vis[1]; FEET.ok = false; OFEET.ok = false;
+}
+function reelStep(dt) {
+  const C = REEL.clips[REEL.i], fr = C.fr;
+  REEL.pt += dt * (0.22 + 0.5 * sstep(0.25, 0.9, Math.abs(REEL.pt - C.t)));     // slow motion, slowest around the impact
+  if (REEL.pt >= fr[fr.length - 1].t) { REEL.i = (REEL.i + 1) % REEL.clips.length; REEL.pt = REEL.clips[REEL.i].fr[0].t; REEL.ang += 1.1; return; }
+  let k = 0; while (k < fr.length - 2 && fr[k + 1].t <= REEL.pt) k++;
+  const a = fr[k], b = fr[k + 1], u = clamp((REEL.pt - a.t) / Math.max(1e-4, b.t - a.t), 0, 1);
+  hlApply(a.f, b.f, u);
+  REEL.ang += dt * 0.12;
+  const nb = HL_NB(), cx = (a.f[0] + a.f[nb * 10]) / 2, ty = clamp(C.y, 0.8, 1.35);
+  // both athletes in the right part of the picture (the tiles cover the left), the camera drifting around them
+  const r = 6.6 + 0.6 * Math.sin(REEL.ang * 0.7), side = 0.42 * Math.sin(REEL.ang);   // the lens is narrow (32°): keep well back
+  camera.position.set(cx - 2.1 + r * Math.sin(side), 1.45 + 0.25 * Math.sin(REEL.ang * 0.5), r * Math.cos(side));
+  controls.target.set(cx - 2.1, ty - 0.05, 0); camera.lookAt(controls.target);
+}
 function playHighlights(clips, title, done) {
   if (!SET.replay || !clips.length || !P1.mesh) { done(); return; }
   const best = clips.reduce((a, c) => (c.w > a.w ? c : a), clips[0]);
@@ -4331,6 +4580,8 @@ function loop() {
   pollPad();
   if (GAME.paused && GAME.mode !== 'menu') { frame(dt); POST.render(); requestAnimationFrame(loop); return; }   // paused match: frozen
   if (HL.play) { hlStep(dt); POST.render(); requestAnimationFrame(loop); return; }
+  if (reelWanted()) { if (!REEL.on) reelStart(); frame(dt); reelStep(dt); VFX.update(dt); POST.render(); requestAnimationFrame(loop); return; }   // frame(): canvas size, then the reel's camera
+  else if (REEL.on) reelStop();
   if (NET.guest) { NET.step(dt); frame(dt); hud(); POST.render(); requestAnimationFrame(loop); return; }
   const t0 = performance.now();
   tick(dt); NET.tick();
@@ -5178,11 +5429,11 @@ function openTraining() {
   for (const id in TRN_GAMES) { const G = TRN_GAMES[id];
     h += `<button data-g="${id}"><b>${esc(L(G.tr, G.en))}</b><i>${esc(L(G.dtr, G.den))}</i><span class="med">${L('En iyi', 'Best')}: <u>${md[best[id] || 0]}</u> · ${L('Bronz', 'Bronze')} ${G.med[0]} · ${L('Gümüş', 'Silver')} ${G.med[1]} · ${L('Altın', 'Gold')} ${G.med[2]}</span></button>`; }
   h += `</div><h3>${L('UZMANLIK', 'MASTERY')}</h3>${masteryHTML()}
-    <div class="foot"><button id="trnFree">${L('Serbest antrenman', 'Free training')}</button><button id="trnBack" class="k"><b>${L('Menü', 'Menu')}</b></button></div>`;
+    <div class="foot"><button id="trnFree">${L('Serbest antrenman', 'Free training')}</button><button id="trnBack" class="k"><b>${TRN.fromCareer ? L('Kariyer', 'Career') : L('Menü', 'Menu')}</b></button></div>`;
   const card = document.getElementById('trnCard'); card.innerHTML = h; document.getElementById('trnMenu').classList.add('open');
   card.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); trnStart(b.dataset.g); }));
   document.getElementById('trnFree').addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); TIMERS.length = 0; startMode('dummy'); });
-  document.getElementById('trnBack').addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); showMenu(); });
+  document.getElementById('trnBack').addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); showMenu(); if (TRN.fromCareer) openCareer(); });
 }
 function masteryHTML() {
   const M = CAREER.mastery || {};
@@ -5504,16 +5755,144 @@ function resetFighters(px, ox, fresh = true) {
   document.getElementById('mash').classList.remove('on');
   for (const k in keys) keys[k] = false;
 }
+// ---- controls page: keyboard keys or a gamepad drawn with what every button does, then every technique's input
+const CTL = { tab: null };
+function padSVG() {
+  // a generic controller outline; labels point at the buttons (no brand shapes)
+  const lab = (x, y, tx, ty, t, anchor = 'start') => `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="#5f7396" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.5" fill="#2fd3ff"/><text x="${tx + (anchor === 'end' ? -6 : 6)}" y="${ty + 4}" text-anchor="${anchor}">${t}</text>`;
+  const btn = (x, y, c, t) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" stroke="#0b1220" stroke-width="2"/><text class="lb" x="${x}" y="${y + 4}" text-anchor="middle">${t}</text>`;
+  return `<svg class="pad" viewBox="-170 30 980 340" role="img" aria-label="${L('Gamepad tuş düzeni', 'Gamepad layout')}">
+    <path d="M200 120 Q320 98 440 120 Q520 132 548 200 Q580 300 540 330 Q505 352 470 300 L440 262 Q320 248 200 262 L170 300 Q135 352 100 330 Q60 300 92 200 Q120 132 200 120Z" fill="#1a2438" stroke="#40557c" stroke-width="2"/>
+    <rect x="168" y="96" width="74" height="16" rx="7" fill="#2a3a58"/><rect x="398" y="96" width="74" height="16" rx="7" fill="#2a3a58"/>
+    <rect x="176" y="72" width="58" height="22" rx="9" fill="#22304a"/><rect x="406" y="72" width="58" height="22" rx="9" fill="#22304a"/>
+    <text class="lb" x="205" y="108" text-anchor="middle">LB</text><text class="lb" x="435" y="108" text-anchor="middle">RB</text>
+    <text class="lb" x="205" y="87" text-anchor="middle">LT</text><text class="lb" x="435" y="87" text-anchor="middle">RT</text>
+    <circle cx="200" cy="180" r="30" fill="#0f1726" stroke="#40557c" stroke-width="2"/><circle cx="200" cy="180" r="17" fill="#2a3a58"/>
+    <path d="M253 225h14v-14h14v14h14v14h-14v14h-14v-14h-14z" fill="#2a3a58" transform="translate(-14,-14)"/>
+    <circle cx="390" cy="240" r="24" fill="#0f1726" stroke="#40557c" stroke-width="2"/><circle cx="390" cy="240" r="13" fill="#2a3a58"/>
+    <rect x="290" y="150" width="20" height="10" rx="5" fill="#2a3a58"/><rect x="332" y="150" width="20" height="10" rx="5" fill="#2a3a58"/>
+    ${btn(452, 210, '#1d7a3a', 'A')}${btn(482, 180, '#8a1f2b', 'B')}${btn(422, 180, '#1f4f9a', 'X')}${btn(452, 150, '#9a7a1f', 'Y')}
+    ${lab(186, 80, 120, 46, L('LT · alt blok (gövde)', 'LT · low guard (trunk)'), 'end')}${lab(190, 106, 120, 74, L('LB · üst blok (kafa)', 'LB · high guard (head)'), 'end')}
+    ${lab(454, 80, 520, 46, L('RT · dash', 'RT · dash'))}${lab(450, 106, 520, 74, L('RB · yumruk', 'RB · punch'))}
+    ${lab(186, 192, 60, 150, L('Sol çubuk · adım, ↑ kafa, ↓ düz', 'Left stick · step, ↑ head, ↓ straight'), 'end')}
+    ${lab(253, 225, 120, 290, L('D-pad · adım ve yön', 'D-pad · step and direction'), 'end')}
+    ${lab(452, 137, 580, 120, L('Y · stance değiştir', 'Y · switch stance'))}${lab(422, 167, 580, 158, L('X · ön ayak', 'X · front leg'))}
+    ${lab(495, 180, 580, 196, L('B · dönüş', 'B · spin'))}${lab(463, 216, 580, 236, L('A · arka ayak', 'A · rear leg'))}
+    ${lab(342, 155, 420, 345, L('Start · duraklat', 'Start · pause'))}${lab(300, 155, 250, 345, L('Geri · menü', 'Back · menu'), 'end')}
+  </svg>`;
+}
+function renderControls() {
+  const el = document.getElementById('ctlPage'); if (!el) return;
+  const tab = CTL.tab || (padOn ? 'pad' : 'keys');
+  const row = (a, b) => `<div><span>${a}</span><span>${b}</span></div>`, k = (...x) => x.map(v => `<kbd>${esc(v)}</kbd>`).join(' ');
+  let h = `<div class="ctabs"><button data-ct="keys" class="${tab === 'keys' ? 'on' : ''}">${L('Klavye', 'Keyboard')}</button><button data-ct="pad" class="${tab === 'pad' ? 'on' : ''}">Gamepad</button></div>`;
+  if (tab === 'keys') h += `<div class="kgrid">
+    ${row(L('Yürü', 'Walk'), k('←', '→'))}${row(L('Dash (iki kez bas)', 'Dash (double tap)'), k('←←', '→→'))}
+    ${row(L('Ön ayak', 'Front leg'), k('J'))}${row(L('Arka ayak', 'Rear leg'), k('K'))}
+    ${row(L('Dönüş tekmesi', 'Spinning kick'), k('L'))}${row(L('Yumruk', 'Punch'), k('U'))}
+    ${row(L('Blok (↑ kafa, ↓ gövde)', 'Block (↑ head, ↓ trunk)'), k('Space'))}${row(L('Stance değiştir', 'Switch stance'), k('Shift'))}
+    ${row(L('Kafa tekmesi', 'Head kick'), k('↑') + ' + ' + k('J/K/L'))}${row(L('Düz tekme', 'Straight kick'), k('↓') + ' + ' + k('J/K'))}
+    ${row(L('Basılı tut: yüklü tekme', 'Hold: loaded kick'), k('J/K/L'))}${row(L('Kamera açısı', 'Camera angle'), k('C'))}
+    ${row(L('Duraklat / geri', 'Pause / back'), k('Esc'))}${row(L('2. oyuncu', 'Player 2'), k('WASD') + ' ' + k('F G H'))}</div>`;
+  else h += padSVG();
+  h += `<h3>${L('Teknikler', 'Techniques')}</h3><div class="kgrid">` +
+    TECH.map(t => row(esc(t.name), (tab === 'pad' ? t.pad : t.combo).split(/(\s\+\s|,\s)/).map(x => x.trim() === '+' ? ' + ' : x.startsWith(',') ? ' › ' : `<kbd>${esc(x.replace('ileri dash', L('ileri dash', 'forward dash')).replace('sonra', L('sonra', 'then')))}</kbd>`).join(''))).join('') + `</div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { CTL.tab = b.dataset.ct; renderControls(); el.querySelector(`[data-ct="${CTL.tab}"]`).focus(); }));
+}
+// ---- dev log: what changed, with clips of the new moves, the arenas and the athletes
+const DEVLOG = [
+  { d: '2026-12-22', tr: 'Yeni menü ve kontroller', en: 'New menu and controls',
+    ptr: 'Ana menü yenilendi: arkada maçlardan en iyi anlar ağır çekimde dönüyor. Ayarlar altında klavye ve gamepad tuşları. Antrenman oyunları ve mağaza kariyerin içinde.',
+    pen: 'A new main menu with the best moments of matches playing behind it in slow motion. Keyboard and gamepad controls under Settings. Training games and the shop live in the career.' },
+  { d: '2026-12-22', tr: 'Motion capture hareketleri', en: 'Motion capture moves',
+    ptr: 'Arka ayak dollyo, kafa dollyo, naeryo, tornado, dwi chagi ve makas gerçek hareket kaydından geliyor. Süreleri ve vuruş zamanları yeniden ayarlandı.',
+    pen: 'The rear-leg roundhouse, head roundhouse, axe kick, tornado, back kick and scissor kick come from real motion capture, with retimed hit windows.',
+    media: [['dollyo', 'Dollyo chagi'], ['dollyo_head', 'Dollyo · kafa'], ['naeryo', 'Naeryo chagi'], ['tornado', 'Tornado'], ['dwi', 'Dwi chagi'], ['makas', 'Makas']].map(([f, c]) => ['devlog/' + f + '.gif', c]) },
+  { d: '2026-12-20', tr: 'Dört arena', en: 'Four arenas',
+    ptr: 'Kariyer kademesine göre salon değişiyor: kulüp salonu, ulusal şampiyona, Grand Prix ve dünya şampiyonası.',
+    pen: 'The hall changes with the career tier: club gym, national championship, Grand Prix and world championships.',
+    media: [['club', 'Kulüp'], ['national', 'Ulusal'], ['gp', 'Grand Prix'], ['world', 'Dünya Şampiyonası']].map(([f, c]) => ['devlog/arena_' + f + '.jpg', c]), g4: true },
+  { d: '2026-12-18', tr: 'Yeni sporcular', en: 'New athletes',
+    ptr: 'Dört farklı görünümde yeni sporcu modeli; kask, hogu ve eldiven vücuda giydirilmiş ayrı parçalar.',
+    pen: 'New athlete model in four looks; helmet, trunk protector and gloves are separate skinned parts.',
+    media: ['N', 'A', 'B', 'M'].map((id, i) => ['char_' + id + '.jpg', L('Görünüm ', 'Look ') + (i + 1)]), g4: true },
+  { d: '2026-12-22', tr: 'Oyun sistemleri', en: 'Game systems',
+    ptr: 'Uzmanlık ve antrenman oyunları · puan artık şans değil, zamanlama ve isabetle · itme tekmeleri her temasta iter · rakibi saha dışına itmek gam-jeom getirir · turnuva sonunda madalya töreni.',
+    pen: 'Mastery and training games · scoring by timing and placement, no dice · thrust kicks push on any contact · driving the opponent out of the court earns a gam-jeom · medal ceremony after tournaments.' },
+];
+function renderDevlog() {
+  const el = document.getElementById('devlog'); if (!el || el.dataset.done) return; el.dataset.done = 1;
+  el.innerHTML = DEVLOG.map(e => `<article class="dl"><time>${e.d}</time><h3>${esc(L(e.tr, e.en))}</h3><p>${esc(L(e.ptr, e.pen))}</p>${e.media ? `<div class="dgrid${e.g4 ? ' g4' : ''}">` +
+    e.media.map(([src, cap]) => `<figure><img loading="lazy" src="${src}" alt="${esc(cap)}" onerror="this.parentNode.remove()"><figcaption>${esc(cap)}</figcaption></figure>`).join('') + '</div>' : ''}</article>`).join('');
+}
+// ---- main menu: pages of tiles with a back stack; the focused tile explains itself in the side panel
+const MNAV = { stack: ['home'] };
+const MTITLE = { home: ['', ''], quick: ['Hızlı maç', 'Quick match'], modes: ['Diğer modlar', 'Other modes'], player: ['Sporcum', 'My athlete'],
+  settings: ['Ayarlar', 'Settings'], dev: ['Geliştirici araçları', 'Developer tools'], controls: ['Kontroller', 'Controls'],
+  devlog: ['Geliştirici günlüğü', 'Dev log'], about: ['Hakkında', 'About'], pause: ['Duraklatıldı', 'Paused'] };
+function menuShow(page) {
+  document.querySelectorAll('#menu .mpage').forEach(sec => sec.classList.toggle('on', sec.dataset.page === page));
+  const crumb = MNAV.stack.filter(p => p !== 'home').map(p => L(...MTITLE[p]));
+  document.getElementById('mCrumb').innerHTML = crumb.length ? crumb.map((c, i) => i === crumb.length - 1 ? `<b>${esc(c)}</b>` : esc(c)).join(' › ') : '';
+  if (page === 'controls') renderControls();
+  if (page === 'devlog') renderDevlog();
+  menuInfo(null);
+  setTimeout(() => { const f = menuButtons()[0]; if (f) f.focus(); }, 0);
+}
+function menuGo(page) { if (MNAV.stack.at(-1) !== page) MNAV.stack.push(page); menuShow(page); }
+function menuBack() {
+  if (MNAV.stack.length > 1) { MNAV.stack.pop(); menuShow(MNAV.stack.at(-1)); return true; }
+  if (!document.getElementById('resume').hidden) { hideMenu(); return true; }
+  return false;
+}
+const menuButtons = () => [...document.querySelectorAll('#menu .mpage.on button:not([hidden]):not([disabled]), #menu .mpage.on .lastm:not([hidden]) button')].filter(b => b.offsetParent);
+function menuInfo(b) {
+  const el = document.getElementById('mInfo'); if (!el) return;
+  el.innerHTML = b && b.dataset.info ? `<b>${esc(b.querySelector('b') ? b.querySelector('b').textContent : '')}</b>${esc(b.dataset.info)}` : '';
+}
+// arrows move to the nearest tile in that direction (grid-aware), wrapping in reading order when there is none
+function menuMove(k) {
+  const bs = menuButtons(); if (!bs.length) return;
+  const cur = bs.includes(document.activeElement) ? document.activeElement : null;
+  if (!cur) { bs[0].focus(); return; }
+  const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  const dir = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k];
+  let best = null, bd = 1e9;
+  for (const b of bs) {
+    if (b === cur) continue;
+    const r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+    const along = dx * dir[0] + dy * dir[1]; if (along <= 4) continue;
+    const off = Math.abs(dx * dir[1] - dy * dir[0]), d = along + off * 2.2;
+    if (d < bd) { bd = d; best = b; }
+  }
+  if (!best) { const i = bs.indexOf(cur); best = bs[(i + (dir[0] + dir[1] > 0 ? 1 : bs.length - 1)) % bs.length]; }
+  best.focus();
+}
 function showMenu(sub) {
   if (GAME.mode !== 'menu') GAME.paused = true;
   const inGame = (GAME.mode === 'match' && GAME.phase !== 'over') || GAME.mode === 'dummy';
   document.getElementById('resume').hidden = !inGame;
-  document.getElementById('menuSub').textContent = sub || (inGame ? 'Duraklatıldı' : '2.5D tekvando dövüşü');
+  document.getElementById('menuSub').textContent = sub || '';
+  MNAV.stack = [inGame ? 'pause' : 'home'];
+  const lm = document.getElementById('lastMatch'), n = HL.clips.length + HL.pend.length;
+  lm.hidden = inGame || !n; if (!lm.hidden) document.getElementById('lastTxt').textContent = sub || L(`${n} puan anı`, `${n} scoring moments`);
   document.getElementById('menu').classList.add('open');
-  setTimeout(() => (document.querySelector('#menu button:not([hidden])') || {}).focus?.(), 0);
+  menuShow(MNAV.stack[0]);
+  reelLoad();
 }
-function hideMenu() { document.getElementById('menu').classList.remove('open'); GAME.paused = false; clock.getDelta(); }
+function hideMenu() { reelStop(); document.getElementById('menu').classList.remove('open'); GAME.paused = false; clock.getDelta(); }
+document.querySelectorAll('#menu [data-go]').forEach(b => b.addEventListener('click', () => menuGo(b.dataset.go)));
+document.getElementById('menu').addEventListener('focusin', (e) => { if (e.target.closest('button')) menuInfo(e.target.closest('button')); });
+document.getElementById('menu').addEventListener('mouseover', (e) => { const b = e.target.closest('.tile'); if (b) menuInfo(b); });
+document.getElementById('hlSave').addEventListener('click', hlDownload);
+document.getElementById('setBtn2').addEventListener('click', () => document.getElementById('setBtn').click());
+document.getElementById('quitBtn').addEventListener('click', () => {
+  TIMERS.length = 0; if (TRN.on) trnStop(false); TOUR.on = false; COUCH.on = false; P2C.on = false;
+  GAME.mode = 'menu'; GAME.phase = 'idle'; hlReset(); resetFighters(-0.15, OPP_X); document.body.classList.remove('playing'); showMenu();
+});
 function startMode(m, lv) {
+  reelStop();
   if ((m === 'match' || m === 'tour' || (m === 'pvp' && NET.on)) && !ME) { openProfile(() => startMode(m, lv)); return; }
   if (m !== 'pvp') COUCH.on = false;
   TIMERS.length = 0; document.getElementById('banner').classList.remove('on');
@@ -6070,11 +6449,11 @@ const FAMS = [
     perk: ['', 'Dönüş daha hızlı', 'Yakında daha az takılır', 'Havada ve düşerek dwi hızlanır', 'Dönerek tekmeler en hızlı'],
     perkEn: ['', 'Faster turn', 'Jams less up close', 'Jumping and falling dwi faster', 'Fastest spinning kicks'] },
   { id: 'naeryo', tr: 'Naeryo', en: 'Axe kick', kicks: ['naeryo'],
-    perk: ['', 'Menzile kendini ayarlar (±8 cm)', 'Daha dar mesafeden (±16 cm)', 'Yakında takılmaz', 'Her mesafeden (±30 cm)'],
-    perkEn: ['', 'Adjusts to the range (±8 cm)', 'From closer (±16 cm)', 'No jams up close', 'From any range (±30 cm)'] },
+    perk: ['', 'Menzil ayarı ±20 cm', 'Daha dar mesafeden (±26 cm)', 'Yakında takılmaz', 'Her mesafeden (±36 cm)'],
+    perkEn: ['', 'Range adjust ±20 cm', 'From closer (±26 cm)', 'No jams up close', 'From any range (±36 cm)'] },
   { id: 'makas', tr: 'Makas', en: 'Scissor kick', kicks: ['makas', 'makas_head'],
-    perk: ['', 'Menzile kendini ayarlar (±8 cm)', 'Daha uzaktan (±16 cm)', 'Yakında takılmaz', 'Her mesafeden (±30 cm)'],
-    perkEn: ['', 'Adjusts to the range (±8 cm)', 'From further (±16 cm)', 'No jams up close', 'From any range (±30 cm)'] },
+    perk: ['', 'Menzil ayarı ±20 cm', 'Daha uzaktan (±26 cm)', 'Yakında takılmaz', 'Her mesafeden (±36 cm)'],
+    perkEn: ['', 'Range adjust ±20 cm', 'From further (±26 cm)', 'No jams up close', 'From any range (±36 cm)'] },
   { id: 'straight', tr: 'Düz tekmeler', en: 'Straight kicks', kicks: ['yop', 'ap', 'mireo'],
     perk: ['', 'Yop ayağı indirmeden 3', 'İtme tekmesi daha çok iter', 'Yop/ap hızlanır', 'Yop ayağı indirmeden 4'],
     perkEn: ['', 'Side kick 3 without landing', 'Push kick pushes further', 'Side/front kick faster', 'Side kick 4 without landing'] },
@@ -6137,6 +6516,8 @@ function openCareer() {
     <div class="xp">${C.xp} XP${nb ? ` · ${L('sonraki', 'next')}: ${esc(L(nb.tr, nb.en))} (${nb.xp})` : ''}<u><b style="width:${pct}%"></b></u></div>
     <div class="sp">${C.sp} ${L('yetenek puanı', 'skill points')}</div><div class="coin">🪙 ${SHOP.coins}</div></div>
     <p style="margin:0;color:var(--dim);font-size:13px">${L('Galibiyet', 'Wins')} ${C.w} · ${L('Mağlubiyet', 'Losses')} ${C.l} · ${L('Şampiyonluk', 'Titles')} ${C.titles.reduce((a, x) => a + x, 0)}</p>
+    <div class="carx"><button id="carTrn"><b>${L('Antrenman oyunları', 'Training games')}</b><i>${L('ped · mesafe · kombo — madalya, uzmanlık, XP', 'pads · range · combos — medals, mastery, XP')}</i></button>
+      <button id="carShop"><b>${L('Mağaza', 'Shop')} · 🪙 ${SHOP.coins}</b><i>${L('sevinçler · saha girişleri', 'celebrations · walk-outs')}</i></button></div>
     <h3>${L('TURNUVALAR', 'EVENTS')}</h3><div class="ev">`;
   TIERS.forEach((t, i) => {
     const ok = b >= t.belt;
@@ -6175,7 +6556,9 @@ function openCareer() {
     const id = btn.dataset.unlock; if (C.unlocks.includes(id) || C.sp < UNLOCK_COST) return;
     C.sp -= UNLOCK_COST; C.unlocks.push(id); saveCareer(); openCareer();
   }));
-  document.getElementById('carBack').addEventListener('click', () => { document.getElementById('career').classList.remove('open'); showMenu(); });
+  document.getElementById('carBack').addEventListener('click', () => { document.getElementById('career').classList.remove('open'); TRN.fromCareer = SHOP.fromCareer = false; showMenu(); });
+  document.getElementById('carTrn').addEventListener('click', () => { document.getElementById('career').classList.remove('open'); TRN.fromCareer = true; openTraining(); });
+  document.getElementById('carShop').addEventListener('click', () => { document.getElementById('career').classList.remove('open'); SHOP.fromCareer = true; openShop(); });
   document.getElementById('carReset').addEventListener('click', () => {
     if (!confirm(L('Kariyer sıfırlansın mı? Kuşak, puanlar ve yetenekler silinir.', 'Reset the career? Belt, points and skills will be deleted.'))) return;
     CAREER = newCareer(); saveCareer(); openCareer();
@@ -6234,7 +6617,7 @@ function openShop() {
     <p style="margin:0;color:var(--dim);font-size:13px">${L('Jetonlar maçlardan gelir: hızlı maç, turnuva ve kariyer. Kariyer turnuvaları en çok kazandırır.', 'Coins come from matches: quick matches, tournaments and the career. Career events pay the most.')}</p>
     <h3>${L('SEVİNÇLER', 'CELEBRATIONS')}</h3><div class="items">${CELEBS.map(x => card(x, 'cel')).join('')}</div>
     <h3>${L('SAHA GİRİŞİ', 'WALK-ONS')}</h3><div class="items">${ENTRANCES.map(x => card(x, 'ent')).join('')}</div>
-    <div class="foot"><button id="shopBack" class="k"><b>${L('Menü', 'Menu')}</b></button></div>`;
+    <div class="foot"><button id="shopBack" class="k"><b>${SHOP.fromCareer ? L('Kariyer', 'Career') : L('Menü', 'Menu')}</b></button></div>`;
   const el = document.getElementById('shopCard'); el.innerHTML = h;
   document.getElementById('shop').classList.add('open');
   const LIST = { skin: SKINS, cel: CELEBS, ent: ENTRANCES };
@@ -6250,12 +6633,12 @@ function openShop() {
     if (kind === 'skin') applySkin(id);
     openShop();
   }));
-  document.getElementById('shopBack').addEventListener('click', () => { document.getElementById('shop').classList.remove('open'); showMenu(); });
+  document.getElementById('shopBack').addEventListener('click', () => { document.getElementById('shop').classList.remove('open'); showMenu(); if (SHOP.fromCareer) openCareer(); });
   setTimeout(() => (el.querySelector('[data-buy]:not([disabled])') || document.getElementById('shopBack')).focus(), 0);
 }
 document.getElementById('shopBtn').addEventListener('click', openShop);
 document.getElementById('camBtn').addEventListener('click', (e) => { cycleCam(); e.currentTarget.blur(); });
-document.getElementById('shop').addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('shop').classList.remove('open'); showMenu(); } });
+document.getElementById('shop').addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('shop').classList.remove('open'); showMenu(); if (SHOP.fromCareer) openCareer(); } });
 
 // ---------- tournament: 8 fighters, single elimination; the hard opponent is seeded into the other half ----------
 const TOUR = { on: false, P: [], rounds: [], res: [], over: false, champ: null, career: null };
@@ -6378,7 +6761,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { SLIDEX: () => SLIDE, cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { REEL, hlImport, hlNodes, SLIDEX: () => SLIDE, cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
