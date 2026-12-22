@@ -102,6 +102,14 @@ body.hb #camBtn{display:none}
   .ovl .card{padding:12px;gap:8px}
 }
 @media (pointer: coarse){#camBtn{right:10px;top:62px}}
+#medalCap{position:fixed;left:16px;bottom:16px;display:none;gap:5px;z-index:8;pointer-events:auto;cursor:pointer;width:min(330px,70%)}
+#medalCap.on{display:grid}
+#medalCap .mc{display:flex;gap:9px;align-items:center;background:rgba(10,14,22,.78);border:1px solid #2c3547;border-left:5px solid #b87333;border-radius:9px;padding:6px 10px;font:600 15px Barlow;color:#f2f4fa;animation:mcIn .45s ease-out}
+#medalCap .mc b{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:1px;min-width:66px}#medalCap .mc i{font-style:normal;color:var(--dim)}
+#medalCap .m1{border-left-color:#e0b23a}#medalCap .m1 b{color:#ffd23f}#medalCap .m2{border-left-color:#c9ced8}#medalCap .m3 b{color:#e0a070}
+#medalCap .flag{width:26px;height:auto;border-radius:2px}
+@keyframes mcIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+body.medal #hud,body.medal #info,body.medal #touch,body.medal #board,body.medal #last,body.medal #camBtn{display:none !important}
 #fpsTxt{position:fixed;left:8px;bottom:8px;z-index:9;font:600 11px/1.2 ui-monospace,monospace;color:#cfe3ff;background:rgba(10,14,22,.7);padding:4px 7px;border-radius:6px;pointer-events:none;display:none}
 #camBtn{position:fixed;right:56px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:10px;display:grid;place-items:center;font-size:17px;z-index:8;opacity:.8}
 body.ed #camBtn,body.ge #camBtn{display:none}
@@ -324,6 +332,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <textarea id="hbJson" readonly rows="5" spellcheck="false"></textarea>
   <p class="gnote">Yeşil: gövde · sarı: kafa · gri: puan yok. Seçili kutu parlak çizgiyle görünür. Değişiklikler hemen maçlara da yansır (bu tarayıcıda). Ayarlar'daki "Hitboxları göster" ile maç içinde de görebilirsin.</p>
 </div>
+<div id="medalCap" aria-live="polite"></div>
 <div id="sets" class="ovl" role="dialog" aria-label="Ayarlar"><div class="card">
   <h2>AYARLAR</h2>
   <label>Dil / Language<select id="sLang"><option value="en">English</option><option value="tr">Türkçe</option></select></label>
@@ -1244,7 +1253,7 @@ Promise.all([fetchModel(MOBILE ? 'athlete_lo.json' : 'athlete.json'), fetchModel
   setupRig(P1, a); setupRig(P2, b); setupRig(RF, c); setupRig(CB, d); setupRig(CR, e);
   P2.mesh.material = P2.mesh.material.clone(); P2.mesh.material.needsUpdate = true;
   P1.bodyMat = P1.mesh.material; P2.bodyMat = P2.mesh.material;
-  GEAR.src = gr; GEAR.red = { helmet: rh, hogu: rb }; buildGear(P1, false); buildGear(P2, true);
+  GEAR.src = gr; GEAR.red = { helmet: rh, hogu: rb }; MED.src = a; buildGear(P1, false); buildGear(P2, true);
   applyLook(P1, myLook()); applyLook(P2, 'N');
   mesh = P1.mesh; applySkin(SHOP.skin);
   skel = new THREE.SkeletonHelper(B.hips); skel.visible = false; scene.add(skel);
@@ -2983,6 +2992,7 @@ const GAME_KEYS = new Set([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown
 function menuOpen() { return document.getElementById('menu').classList.contains('open'); }
 function keyDown(k, repeat) {
   if (GE.on) { if (k === 'escape') closeGear(); return; }
+  if (MED.on) { if (MED.t > 1.5) medEnd(); return; }
   if (HBE.on) { if (k === 'escape') closeHB(); return; }
   if (NET.guest && !menuOpen() && !document.querySelector('.ovl.open')) {
     if (k === 'escape') { showMenu(); return; }
@@ -4162,6 +4172,7 @@ document.addEventListener('pointerdown', (e) => { if (HL.play && !e.target.close
 const clock = new THREE.Clock();
 const GE = { on: false, part: 'helmet', pose: 't', t: 0, dirty: false, red: false };
 const HBE = { on: false, sel: 0, pose: 'stance', t: 0 };
+const MED = { on: false, t: 0, src: null };
 let time = 0, first = true;
 const TEST = location.search.includes('test');
 function loop() {
@@ -4170,6 +4181,7 @@ function loop() {
   if (ED.on) { edLoop(dt); requestAnimationFrame(loop); return; }
   if (GE.on) { geLoop(dt); requestAnimationFrame(loop); return; }
   if (HBE.on) { hbLoop(dt); requestAnimationFrame(loop); return; }
+  if (MED.on) { medLoop(dt); POST.render(); requestAnimationFrame(loop); return; }
   pollPad();
   if (GAME.paused && GAME.mode !== 'menu') { frame(dt); POST.render(); requestAnimationFrame(loop); return; }   // paused match: frozen
   if (HL.play) { hlStep(dt); POST.render(); requestAnimationFrame(loop); return; }
@@ -4968,6 +4980,125 @@ function hbLoop(dt) {
   hbDraw([P1], HBE.sel);
   updateReferee(dt, 0); frame(dt); renderer.render(scene, camera);
 }
+// ---------- medal ceremony: the podium after a tournament (2 · 1 · 3 · 3, as in WT events) ----------
+// The four medallists stand on the podium in their doboks (no protectors), medals go round their necks bronze →
+// silver → gold, the champion celebrates, four flags go up. Any key or tap skips it.
+function medalists() {
+  const R = TOUR.rounds, champ = TOUR.champ, fin = R[2] || [], semi = R[1] || [];
+  const silver = fin.find(i => i !== champ), bronze = semi.filter(i => !fin.includes(i));
+  return [champ, silver, ...bronze].filter(i => i != null);
+}
+function medalMesh(kind) {
+  const g = new THREE.Group();
+  const col = { 1: 0xe0b23a, 2: 0xc9ced8, 3: 0xb87333 }[kind];
+  const metal = new THREE.MeshStandardMaterial({ color: col, metalness: 1, roughness: 0.28, envMapIntensity: 1.4 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.007, 28), metal); disc.rotation.x = Math.PI / 2; disc.position.set(0, -0.08, 0.17); g.add(disc);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.004, 6, 28), metal); rim.position.set(0, -0.08, 0.175); g.add(rim);
+  const rib = new THREE.MeshStandardMaterial({ color: 0x1d3fb5, roughness: 0.7 });
+  for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.26, 0.004), rib); r.position.set(sx * 0.045, 0.04, 0.155); r.rotation.z = sx * 0.32; r.rotation.x = -0.18; g.add(r); }
+  return g;
+}
+function medalCeremony(note) {
+  const ids = medalists(); if (ids.length < 2) { showBracket(note); return; }
+  MED.on = true; MED.t = 0; MED.note = note; MED.ids = ids; MED.got = []; MED.done = false;
+  hideMenu(); GAME.mode = 'medal'; document.body.classList.add('medal');
+  // the podium (built once): 2 · 1 · 3 · 3 from the camera's left
+  if (!MED.pod) {
+    const g = new THREE.Group(), cx = COURT_X, z = -1.4;
+    MED.spots = [[cx - 0.55, 0.52], [cx - 1.85, 0.36], [cx + 0.75, 0.22], [cx + 1.95, 0.22]];
+    MED.spots.forEach(([x, h], i) => {
+      const t = textTex(256, 256, (c, w) => { c.fillStyle = '#f4f5f8'; c.fillRect(0, 0, w, w); c.fillStyle = ['#d6a72e', '#9aa3b2', '#b87333', '#b87333'][i]; c.fillRect(0, w - 26, w, 26);
+        c.font = '700 150px "Barlow Condensed", Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String([1, 2, 3, 3][i]), w / 2, w / 2 - 10); });
+      const side = M(0xe8eaf0, 0.6), top = M(0xffffff, 0.5);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(1.15, h, 0.9), [side, side, top, side, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), side]);
+      b.position.set(x, h / 2, z); b.castShadow = b.receiveShadow = true; g.add(b);
+    });
+    // flag poles behind
+    MED.flags = [];
+    MED.spots.forEach(([x], i) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 5.2), M(0xcfd3da, 0.3, 0.8)); pole.position.set(x + 0.45, 2.6, z - 1.4); g.add(pole);
+      const tex = textTex(240, 160, (c, w, h) => { c.fillStyle = '#ddd'; c.fillRect(0, 0, w, h); });
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.63), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide }));
+      f.position.set(x, 1.2, z - 1.38); g.add(f); MED.flags.push({ f, tex, x });
+    });
+    scene.add(g); MED.pod = g;
+  }
+  MED.pod.visible = true;
+  MED.flags.forEach((fl, i) => {
+    const p = TOUR.P[ids[i]]; fl.f.visible = !!p; if (!p) return;
+    const im = new Image(); im.onload = () => { const c = fl.tex.image.getContext('2d'); c.drawImage(im, 0, 0, 240, 160); fl.tex.needsUpdate = true; }; im.src = `flags/${p.code}.svg`;
+    fl.f.position.y = 1.2;
+  });
+  // who stands where: the player keeps CHUNG's rig, one rival takes HONG's, the other two get rigs of their own
+  const youAt = ids.indexOf(0);
+  MED.rigs = [];
+  const extra = () => { const R = mkRig('podium'); const g = cloneG(MED.src); g.scene.traverse(o => { if (o.name && o.name.startsWith('gear_')) o.visible = false; }); setupRig(R, g); R.mesh.material = R.mesh.material.clone(); R.bodyMat = R.mesh.material; scene.add(R.root); return R; };
+  MED.pool = MED.pool || [extra(), extra()];
+  let pi = 0;
+  ids.forEach((pid, i) => {
+    const R = pid === 0 ? P1 : (i === (youAt === 0 ? 1 : 0) ? P2 : MED.pool[pi++]);
+    if (!R) return;
+    const p = TOUR.P[pid];
+    applyLook(R, pid === 0 ? myLook() : lookFor(p.code, p.name));
+    R.root.visible = true; R.root.position.set(MED.spots[i][0], MED.spots[i][1], -1.4); R.root.rotation.set(0, -Math.PI / 2, 0);
+    showGear(R, false); MED.rigs.push({ R, place: [1, 2, 3, 3][i], pid, medal: null });
+  });
+  for (const R of MED.pool) if (!MED.rigs.some(m => m.R === R)) R.root.visible = false;
+  for (const R of [RF, CB, CR]) R.root.visible = false;
+  HBV.group.visible = false; SB.g.visible = false;
+  const el = document.getElementById('medalCap'); el.innerHTML = ''; el.classList.add('on');
+  try { SND.winner && SND.winner(0); } catch {}
+}
+function medLoop(dt) {
+  MED.t += dt; const t = MED.t;
+  const order = [3, 3, 2, 1], at = [2.0, 2.6, 4.0, 5.6];          // bronze, bronze, silver, gold
+  order.forEach((pl, k) => {
+    const m = MED.rigs.filter(x => x.place === pl)[pl === 3 ? k : 0];
+    if (!m || m.medal || t < at[k]) return;
+    m.medal = medalMesh(pl); m.R.B.chest.add(m.medal);
+    VFX.impact(m.R.B.chest.getWorldPosition(V()).add(V(0, 0, 0.2)), 0.5, 'head');
+    const p = TOUR.P[m.pid], el = document.getElementById('medalCap');
+    el.insertAdjacentHTML('beforeend', `<div class="mc m${pl}"><b>${[L('ALTIN', 'GOLD'), L('GÜMÜŞ', 'SILVER'), L('BRONZ', 'BRONZE')][pl - 1]}</b> ${flagImg(p.code)} ${esc(p.name)} <i>${esc(p.code)}</i></div>`);
+    try { if (pl === 1) SND.react && SND.react('big'); } catch {}
+  });
+  const look = V(COURT_X, 1.5, 7);
+  for (const m of MED.rigs) {
+    let p = clone(ATTN);
+    if (m.place === 1 && t > 5.9) {                     // the champion celebrates
+      p.hipRot[0] = 90; (CELEB_FX[m.pid === 0 ? SHOP.cel : 'fists'] || CELEB_FX.fists)(p, t - 5.9);
+    } else if (t > 6.2 && t < 9) {                      // the others applaud
+      const c = Math.abs(Math.sin((t + m.place) * 9));
+      p.hL = { p: [0.05 + 0.05 * c, 0.1, 0.26], e: [0.3, -1, 0] }; p.hR = { p: [-0.05 - 0.05 * c, 0.1, 0.26], e: [-0.3, -1, 0] };
+    }
+    applyPose(p, look, m.R);
+  }
+  // flags rise from 6.5 s, the champion's highest
+  MED.flags.forEach((fl, i) => { const top = [4.1, 3.7, 3.4, 3.4][i]; fl.f.position.y = 1.2 + (top - 1.2) * sstep(6.5, 10.5, t); fl.f.rotation.y = 0.05 * Math.sin(t * 2 + i); });
+  // camera: wide on the podium, then in on the player's medal
+  const you = MED.rigs.find(m => m.pid === 0) || MED.rigs[0];
+  const yx = you.R.root.position.x, yy = you.R.root.position.y;
+  const k = sstep(10.5, 13.5, t);
+  const wide = [V(COURT_X, 1.9, 7.2), V(COURT_X, 1.6, -1.6)], close = [V(yx + 0.35, yy + 1.55, 1.35), V(yx, yy + 1.35, -1.4)];
+  camera.position.copy(wide[0].clone().lerp(close[0], k)); controls.target.copy(wide[1].clone().lerp(close[1], k)); camera.lookAt(controls.target);
+  updateReferee(dt, 0); VFX.update(dt);
+  const w = innerWidth, h = innerHeight, pr = targetPR(w, h);
+  if (w !== frame.w || h !== frame.h || Math.abs(pr - frame.pr) > 0.005) { frame.w = w; frame.h = h; frame.pr = pr; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); POST.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  if (t > 15.5) medEnd();
+}
+function medEnd() {
+  if (!MED.on) return;
+  MED.on = false; document.body.classList.remove('medal'); document.getElementById('medalCap').classList.remove('on');
+  for (const m of MED.rigs) { if (m.medal) m.R.B.chest.remove(m.medal); showGear(m.R, true); }
+  for (const R of MED.pool || []) R.root.visible = false;
+  MED.pod.visible = false;
+  for (const R of [RF, CB, CR]) R.root.visible = true;
+  SB.g.visible = true; fighter.rotation.set(0, 0, 0); opp.rotation.set(0, Math.PI, 0);
+  applyLook(P1, myLook());
+  GAME.mode = 'menu'; GAME.paused = true;
+  showBracket(MED.note);
+}
+document.getElementById('medalCap').addEventListener('click', () => { if (MED.t > 1.5) medEnd(); });
+addEventListener('pointerdown', () => { if (MED.on && MED.t > 1.5) medEnd(); });
 function edLoop(dt) {
   const K = edKick();
   if (ED.play) {
@@ -5826,7 +5957,8 @@ function tourAfterMatch(win) {
   if (TOUR.career != null) note += ' · ' + careerReward(youWon, r);
   else if (youWon) note += ' · ' + addCoins(20 + (TOUR.over && TOUR.champ === 0 ? 80 : 0));
   GAME.mode = 'menu'; GAME.paused = true;
-  showBracket(note);
+  const place = youWon && TOUR.over ? 1 : !youWon && r === 2 ? 2 : !youWon && r === 1 ? 3 : 0;
+  if (place && !SIM.run && MED.src) medalCeremony(note); else showBracket(note);
 }
 document.getElementById('resume').addEventListener('click', hideMenu);
 document.getElementById('dev').addEventListener('click', (e) => { document.body.classList.toggle('dev'); e.currentTarget.blur(); });
@@ -5848,7 +5980,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
