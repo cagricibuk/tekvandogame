@@ -2197,6 +2197,7 @@ function aiKick(k) {
   oSpend(cost); O.jam = jam; simAtt(1, name, w, jam);
   const lg = KICKS[name].leg || 'R';
   state.kickScoredO = false; O.landed = false;
+  O.adj = rangeAdj(name, w, opp.position.x - fighter.position.x, mastery(1, name));
   Object.assign(O, { tired, charge, prevFoot: null, contact: null, kick: name, w, t: 0, spamPow: sp.power * (1 + 0.03 * mastery(1, name)), ks: (tired ? 1.0 : KICK_SPEED) * AIL.ks * sp.speed * (1 + 0.03 * mastery(1, name) * (famOf(name) === 'spin' ? 2 : 1)), leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
 }
 // ---------- second player: a person drives HONG through the same rules (chords, charge, dash, guard high / low) ----------
@@ -2249,6 +2250,7 @@ function p2Kick(name, w, charge) {            // the AI's kick start, with the p
   oSpend(cost); O.jam = jam; simAtt(1, name, w, jam);
   const lg = KICKS[name].leg || 'R';
   state.kickScoredO = false; O.landed = false; O.blockT = 0;
+  O.adj = rangeAdj(name, w, opp.position.x - fighter.position.x, mastery(1, name));
   Object.assign(O, { tired, charge, prevFoot: null, contact: null, kick: name, w, t: 0, ks: tired ? 1.0 : KICK_SPEED, leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
 }
 function p2Think() {
@@ -2290,7 +2292,10 @@ function aiThink(dt) {
   O.think = AIL.think[0] + Math.random() * AIL.think[1];
   if (O.st < AIL.rest) { O.goal = d < 1.9 ? -1 : 0; O.plan = null; return; }
   if (d > AIL.range[1]) { O.goal = 1; if (Math.random() < 0.4) O.plan = aiPick(); return; }
-  if (d < AIL.range[0]) { O.goal = -1; return; }
+  const onLine = opp.position.x > COURT_X + 2.8;                   // back near the boundary: get off it before anything else
+  if (onLine && d <= 0.75 && (AIL !== AI_LEVELS.easy || Math.random() < 0.5)) { O.goal = 1; return; }   // shoved in the clinch at the line: push back
+  if (onLine && AIL !== AI_LEVELS.easy && d > 0.75) { O.goal = 1; if (d <= AIL.range[1] && Math.random() < AIL.attack) aiKick(aiPick(d)); return; }
+  if (d < AIL.range[0]) { O.goal = onLine ? 0 : -1; return; }
   const r = Math.random();
   if (r < AIL.attack) aiKick(aiPick(d));
   else O.goal = r < AIL.attack + 0.2 ? 1 : r < AIL.attack + 0.4 ? -1 : 0;
@@ -2308,7 +2313,9 @@ function botThink(dt) {
   if (GAME.phase !== 'fight' || !canAct()) { BOT.blockT = 0; return; }
   const L = SIM.pl, d = opp.position.x - fighter.position.x, R = Math.random;
   // like the opponent AI (which never walks past COURT_X + 3.5), the bot doesn't back over the line on its own
-  const move = () => { if (BOT.goal < 0 && fighter.position.x < COURT_X - 3.5) BOT.goal = 0; keys.arrowright = BOT.goal > 0; keys.arrowleft = BOT.goal < 0; };
+  const move = () => { if (BOT.goal < 0 && fighter.position.x < COURT_X - 3.05) BOT.goal = 0;
+    if (fighter.position.x < COURT_X - 2.8 && BOT.goal <= 0 && opp.position.x - fighter.position.x > 0.75) BOT.goal = 1;   // off the line
+    keys.arrowright = BOT.goal > 0; keys.arrowleft = BOT.goal < 0; };
   if (isDown(1)) { BOT.goal = d < 1.5 ? -1 : 0; BOT.plan = null; return move(); }
   if (O.kick && !BOT.sawKick && !isDown(1)) {           // reacting to the opponent's kick
     BOT.sawKick = true;
@@ -2395,12 +2402,15 @@ function updateOpponent(dt, t, ai) {
     let tn = O.t + dt * O.ks;
     if (O.downHold && KICKS[O.kick].holdT != null) tn = Math.min(tn, KICKS[O.kick].holdT);
     const K = sampleKick(O.kick, tn, O.w);
+    if (O.adj && !O.hitDone) opp.position.x -= adjStep(O.adj, opp.position.x - fighter.position.x, O.t, K.hit[0], dt, O.ks);   // towards the clean range (opponent moves along -x)
     O.t = tn;
     pose = K.pose;
     O.blend = Math.min(1, O.blend + dt / O.blendT);
     if (O.from && O.blend < 1) pose = lerpPose(O.from, pose, sstep(0, 1, O.blend));
+    O.cur = pose;
     if (!O.hitDone && ((O.t >= K.hit[0] && O.t <= K.hit[1]) || O.contact)) { const mp = mirrorPose(pose); applyPose(mp, look, P2); O.hitDone = oppCheckHit(dt, mp, look); }
-    if (O.t >= K.dur) {
+    if (!O.kick) { pose = O.last; O.cur = null; }
+    else if (O.t >= K.dur) {
       const adv = K.adv || 0;
       opp.position.x -= adv; pose = shiftPose(pose, -adv);
       if (opp.position.x < fighter.position.x + 0.62) SLIDE[1] = Math.max(SLIDE[1], fighter.position.x + 0.62 - opp.position.x);
@@ -2416,7 +2426,7 @@ function updateOpponent(dt, t, ai) {
     O.blockW = Math.max(0, Math.min(1, O.blockW + (oBlk ? dt / 0.09 : -dt / 0.15)));
     let nx = opp.position.x - dir * dt * (O.blockW > 0.3 ? 0.7 : 1.15);
     if (P2C.dash) { nx -= P2C.dash.dir * dt * 4.0; if ((P2C.dash.t -= dt) <= 0) P2C.dash = null; }
-    const minX = fighter.position.x + 0.62, maxX = COURT_X + 3.5;
+    const minX = fighter.position.x + 0.62, maxX = COURT_X + 3.05;   // the AI never backs onto the line by itself (its back foot is ~0.35 m behind)
     if (nx < minX) { nx = Math.max(opp.position.x, minX); if (dir > 0) dir = 0; }
     if (nx > maxX) { nx = Math.max(maxX, Math.min(nx, opp.position.x)); if (dir < 0) dir = 0; }
     opp.position.x = nx;
@@ -2910,6 +2920,12 @@ const JAM_DEPTH = 0.07;
 function legJammed(Ra, leg, Rt, k, side) {
   const t = rgParts(Rt)[0], m = k ? mastery(side, k) : 0, f = famOf(k);
   if ((f === 'naeryo' || f === 'makas') && m >= 3) return null;                 // masters don't get tangled with these
+  // naeryo rises past the front of the trunk by nature (leg up in front of the chest): it only fails when thrown from
+  // well inside its range — then the knee is in the chest before the leg can rise. Bumps on the way are rgStep's.
+  if (f === 'naeryo') {
+    const d = Math.abs(Rt.root.position.x - Ra.root.position.x);
+    if (d > SWEET.naeryo - 0.2) return null;
+  }
   const slack = f === 'spin' && m >= 2 ? 0.05 : 0;
   // the thigh and the knee half of the shin only: the lower shin and the foot touching the protector is a kick landing
   for (const [a, b, r, f] of [['thigh' + leg, 'shin' + leg, 0.08, 1], ['shin' + leg, 'foot' + leg, 0.06, 0.4]]) {
@@ -2920,6 +2936,7 @@ function legJammed(Ra, leg, Rt, k, side) {
   return null;
 }
 function jamReact(kick, at) {
+  if (window.__jamDbg) window.__jamDbg.push({ who: kick, k: kick ? O.kick : state.kick, t: +(kick ? O.t : state.t).toFixed(2), other: kick ? state.kick : O.kick, ot: +(kick ? state.t : O.t || 0).toFixed(2), d: +(opp.position.x - fighter.position.x).toFixed(2), rgvx: [+RG[0].vx.toFixed(2), +RG[1].vx.toFixed(2)] });
   if (kick === 0) cancelKick(0.38); else cancelOppKick(0.38);
   simRes(kick, 'jam');
   const n = V(kick ? -1 : 1, 0, 0);
@@ -2958,7 +2975,9 @@ function rgStep(dt) {
         if (!part.k.startsWith(legK) || (other.k !== 't' && other.k !== 'h')) continue;      // legs brushing legs don't stop a kick
         // knee or shin into the body (too close for the foot to arrive) before the hit; the foot itself is the scoring check's business
         if (part.k.endsWith('f') || part.k.endsWith('s') || st.t >= K.hit[1]) continue;      // thigh (knee) only; the shin's jam is judged near the knee in legJammed
-        if (close < 0.4 && depth < 0.03) continue;
+        if (depth < JAM_DEPTH * 0.6) continue;                       // a fast brush is a bump, not a jam
+        if (famOf(kk) === 'naeryo' && Math.abs(opp.position.x - fighter.position.x) > SWEET.naeryo - 0.2) continue;
+        if ((famOf(kk) === 'naeryo' || famOf(kk) === 'makas') && mastery(side, kk) >= 3) continue;
         jamReact(side, r.c1.clone().lerp(r.c2, 0.5)); break;
       }
     }
@@ -2971,8 +2990,11 @@ function rgStep(dt) {
     const k = Math.exp(-5.5 * dt); g.vx = clamp(g.vx, -1.6, 1.6) * k; g.vz = clamp(g.vz, -0.6, 0.6) * k;
   }
   if (live) {
-    fighter.position.x += RG[0].vx * dt; opp.position.x += RG[1].vx * dt;
-    fighter.position.x = Math.max(COURT_X - 3.75, fighter.position.x); opp.position.x = Math.min(COURT_X + 3.75, opp.position.x);
+    // near the boundary athletes brace: a bump only slides them a little towards the line (push kicks and shoves still drive them out)
+    const brace = (x, out) => (out ? clamp((COURT_X + LINE_X - 0.5 - x) / 0.5, 0, 1) : 1) * 0.65 + 0.35;
+    fighter.position.x += RG[0].vx * dt * (RG[0].vx < 0 ? brace(-fighter.position.x + 2 * COURT_X, true) : 1);
+    opp.position.x += RG[1].vx * dt * (RG[1].vx > 0 ? brace(opp.position.x, true) : 1);
+    fighter.position.x = Math.max(COURT_X - 4.6, fighter.position.x); opp.position.x = Math.min(COURT_X + 4.6, opp.position.x);
   }
   rgBend(P1, RG[0].b); rgBend(P2, RG[1].b);
 }
@@ -3002,11 +3024,7 @@ function startKick(name, w = 0, mv = curMove(), charge = 0) {
   const mSpd = 1 + 0.03 * ml + (fam === 'spin' ? 0.03 * ml : 0) + (fam === 'straight' && ml >= 3 ? 0.06 : 0) + (fam === 'punch' && ml >= 1 ? 0.06 : 0);
   state.kspeed = (tired ? 1.0 : KICK_SPEED) * PK.speed * sp.speed * mSpd; state.spamPow = sp.power * (1 + 0.03 * ml) * (fam === 'punch' && ml >= 2 ? 1.1 : 1);
   // naeryo / makas masters adjust their distance during the wind-up towards where the kick lands best
-  state.adj = 0;
-  if ((fam === 'naeryo' || fam === 'makas') && ml >= 1) {
-    const want = kickReach(name, PAIRS[name] ? w : 0) - 0.06, d = opp.position.x - fighter.position.x, room = [0, 0.08, 0.16, 0.16, 0.3][ml];
-    state.adj = clamp(d - want, -room, room);
-  }
+  state.adj = rangeAdj(name, w, opp.position.x - fighter.position.x, ml);
   if (!KICKS[name].rekick) state.reps = 0;
   if (tired) { w *= 0.6; tiredMsg('Yorgun · yavaş tekme'); }
   else if (sp.n >= 1.3) tiredMsg(L('Aynı tekme · rakip okuyor', 'Same kick again · they read it'));
@@ -3486,20 +3504,28 @@ function stunLayer(p, s, t) {
 }
 // A cut kick stays where it was cut: the root catches up with the body (how far the hips have travelled so far),
 // the pose is re-expressed around it and the feet are planted where they are — nothing slides back to the start.
-function cutRoot(p, sp) {
-  const adv = p && p.hip ? clamp(p.hip[0] - sp.hip[0], -0.35, 1.3) : 0;
-  return { adv, pose: p ? nearStance(shiftPose(p, -adv)) : p };
+// How far the body has really travelled is measured on the skeleton (mocap kicks carry much of it in the hip and
+// trunk rotations, not in the hip position): hips with this pose minus hips in the stance, same root.
+const _cutLook = new THREE.Vector3(0, 1.5, 0);
+function cutRoot(p, sp, R = P1, opp_ = false) {
+  if (!p || !p.hip || !R.B.hips) return { adv: 0, pose: p };
+  const hx = (q) => { applyPose(opp_ ? mirrorPose(q) : q, _cutLook, R); R.B.hips.updateWorldMatrix(true, false); return R.B.hips.getWorldPosition(V()).x; };
+  const raw = (hx(p) - hx(sp)) * (opp_ ? -1 : 1);
+  const adv = clamp(raw, -0.35, 1.3);
+  const pose = nearStance(shiftPose(p, -adv));
+  applyPose(opp_ ? mirrorPose(pose) : pose, _cutLook, R);
+  return { adv, pose };
 }
 function cancelKick(bt) {
   simRes(0, 'kesildi');
-  const c = cutRoot(state.last, stancePose());
+  const c = cutRoot(state.kick && state.cur ? state.cur : state.last, stancePose());
   if (c.adv) { fighter.position.x += c.adv; if (fighter.position.x > opp.position.x - 0.62) SLIDE[0] = Math.max(SLIDE[0], fighter.position.x - (opp.position.x - 0.62)); }
   state.jam = false; state.kick = null; state.queued = null; state.last = c.pose; state.from = c.pose; state.blend = 0; state.idleBlendT = bt; state.charge = 0; state.contact = null;
   if (c.pose) plantFeet(c.pose); else FEET.ok = false;
 }
 function cancelOppKick(bt) {
   simRes(1, 'kesildi');
-  const c = cutRoot(O.last, STANCE);
+  const c = cutRoot(O.kick && O.cur ? O.cur : O.last, STANCE, P2, true);
   if (c.adv) { opp.position.x -= c.adv; if (opp.position.x < fighter.position.x + 0.62) SLIDE[1] = Math.max(SLIDE[1], fighter.position.x + 0.62 - opp.position.x); }
   O.jam = false; O.contact = null; O.kick = null; O.last = c.pose; O.from = c.pose; O.blend = 0; O.idleBlendT = bt;
   if (c.pose) plantFeet(c.pose, OFEET, oppBase()); else OFEET.ok = false;
@@ -3533,9 +3559,8 @@ function bodyCollide() {
   const mi = !!state.kick && !O.kick ? 0.35 : !state.kick && !!O.kick ? 0.65 : 0.5;     // share of the correction the player takes
   let dq = ov * (1 - mi); dq = Math.min(dq, 0.035); const dp = ov - dq;      // the one being driven back gives ground smoothly
   fighter.position.x -= dp; opp.position.x += dq;
-  // a shove never pushes anyone over the boundary line (stepping out is a choice, not a collision)
-  if (opp.position.x > COURT_X + 3.75) { const e = opp.position.x - (COURT_X + 3.75); opp.position.x -= e; fighter.position.x -= e; }
-  if (fighter.position.x < COURT_X - 3.75) { const e = (COURT_X - 3.75) - fighter.position.x; fighter.position.x += e; opp.position.x += e; }
+  // WT 2026: pushing is part of the game — whoever is driven over the boundary line gets the gam-jeom (see outOfBounds)
+  fighter.position.x = Math.max(COURT_X - 4.6, fighter.position.x); opp.position.x = Math.min(COURT_X + 4.6, opp.position.x);
   if (!state.kick) for (const sd of 'LR') FEET[sd].x -= dp;
   if (!O.kick) for (const sd of 'LR') OFEET[sd].x += dq;
 }
@@ -4293,8 +4318,8 @@ function tick(dt) {
     const close = opp.position.x - fighter.position.x < 0.95;
     GAME.clinchT = close ? (GAME.clinchT || 0) + dt : Math.max(0, (GAME.clinchT || 0) - dt * 2);
     if (GAME.clinchT >= 3) kalyeo();
-    else if (fighter.position.x < COURT_X - 3.85 && !isDown(0)) outOfBounds(0);      // white boundary line of the octagon
-    else if (opp.position.x > COURT_X + 3.85 && !isDown(1)) outOfBounds(1);
+    else if (footOut(0) && !isDown(0)) outOfBounds(0);      // any part of a foot over the white boundary line (WT 2026)
+    else if (footOut(1) && !isDown(1)) outOfBounds(1);
   }
   if (GAME.sep) {
     const S = GAME.sep; S.t = Math.min(1, S.t + dt / (S.dur || 0.45)); const u = sstep(0, 1, S.t);
@@ -4316,9 +4341,11 @@ function tick(dt) {
     pose = inStance(moveLayer(tornadoLayer(K.pose, state.t, KICKS[state.kick], state.reachD), state.t, K, state.move));
     state.blend = Math.min(1, state.blend + dt / state.blendT);
     if (state.from && state.blend < 1) pose = lerpPose(state.from, pose, sstep(0, 1, state.blend));
+    state.cur = pose;                                   // a cut in this frame starts from exactly this pose
     if (!state.hitDone && ((state.t >= K.hit[0] && state.t <= K.hit[1]) || state.contact)) {
       applyPose(pose, lookAt); state.hitDone = checkHit(state.kick, dt, pose, lookAt);
     }
+    if (!state.kick) { pose = state.last; state.cur = null; }   // cut (jam, clash, stun): draw the cut pose at the new root this very frame
     if (state.kick && !state.hitDone && state.t > K.hit[1] && !state.whiff) {
       state.whiff = true;
       if (KICKS[state.kick].turn) state.kspeed *= 0.72;           // a missed turning kick leaves you turned away and slow to recover
@@ -4346,7 +4373,7 @@ function tick(dt) {
       const q = state.queued; state.queued = null; state.kick = null;
       state.chaining = true; startKick(q.name, q.w, q.mv, q.charge); state.chaining = false; state.blendT = 0.12;
       pose = state.last;
-    } else if (state.t >= K.dur) {
+    } else if (state.kick && state.t >= K.dur) {
       // root motion is always committed (no snapping back); feet stay where the kick put them
       const adv = (K.adv || 0) + (state.move ? TRAVEL[state.move] : 0) + (state.reachD || 0);
       fighter.position.x += adv; pose = shiftPose(pose, -adv);      // same frame: the body stays where it is, only the root catches up
@@ -4378,7 +4405,18 @@ function tick(dt) {
     }
     let nx = fighter.position.x + move * dt * (blocking ? 0.9 : state.chargeV > 0 ? 0.8 : 1.75);
     if (state.loop && Math.abs(state.loopHome - nx) < 0.03 && Math.abs(state.loopHome - fighter.position.x) >= 0.03) nx = state.loopHome;
-    if (nx > maxX) nx = Math.max(maxX, Math.min(nx, fighter.position.x) - dt * 0.7), move = move || -1; // drift back out of range
+    // pressing forward into the clinch: drive the other athlete back (they resist if they are stepping in too); WT 2026 lets
+    // pushing go, and whoever is driven over the line takes the gam-jeom
+    const shoving = move > 0 && nx > maxX && !blocking && GAME.mode === 'match' && GAME.phase === 'fight' && !O.kick && !isDown(1) && state.st > 2;
+    if (shoving) {
+      // pushing back means a standoff; holding ground halves it; giving ground lets it through
+      const v = 0.42 * (O.goal > 0 ? 0 : O.goal === 0 ? 0.55 : 1) * (O.blockW > 0.5 ? 0.8 : 1) * clamp(state.st / 40, 0.4, 1), m = v * dt;
+      opp.position.x += m; for (const sd of 'LR') OFEET[sd].x += m;
+      nx = opp.position.x - 0.62; state.shoveT = (state.shoveT || 0) + dt; if (state.shoveT > 0.25) { spend(4 * dt); state.shoveT = 0.25; }
+    } else {
+      state.shoveT = 0;
+      if (nx > maxX) nx = Math.max(maxX, Math.min(nx, fighter.position.x) - dt * 0.7), move = move || -1; // drift back out of range
+    }
     let dashK = 0, dashDir = 0;
     if (state.dash) {                                  // quick two-footed burst: body glides, both feet skim just off the mat
       const D = state.dash; if (D.t === 0) VFX.dust(fighter.position.x, D.dir);
@@ -4444,10 +4482,8 @@ function tick(dt) {
   updatePlayerZones();
   state.prevFoot = state.kick ? [segA(P1, state.leg, state.kick), segT(P1, state.leg, state.kick)] : null;
   checkClash();
-  if (state.kick && state.adj && !state.hitDone) {        // mastery: glide a little towards the ideal range before the leg arrives
-    const K = KICKS[state.kick], left = Math.max(0.05, K.hit[0] - state.t), step = state.adj * Math.min(1, dt / left);
-    fighter.position.x += step; state.adj -= step; if (state.t >= K.hit[0]) state.adj = 0;
-  }
+  if (state.kick && state.adj && !state.hitDone)          // glide towards the clean range before the leg arrives
+    fighter.position.x += adjStep(state.adj, opp.position.x - fighter.position.x, state.t, KICKS[state.kick].hit[0], dt, state.kspeed);
   rgStep(dt);
   if (SET.showHB && !HL.play) hbDraw([P1, P2], null); else if (!HBE.on) HBV.group.visible = false;
   slideApart(dt);
@@ -5697,7 +5733,17 @@ function waitUp() {
 function kalyeo() {                 // clinch held too long
   refStop('KAL-YEO', () => { const m = (fighter.position.x + opp.position.x) / 2; return { t: 0, f0: fighter.position.x, f1: m - 0.8, o0: opp.position.x, o1: m + 0.8 }; });
 }
-function outOfBounds(who) {         // crossing the boundary line: gam-jeom, both back to the centre
+// the octagon's boundary line: its inner edge on the fight line is 3.82 m from the court centre (circumradius 4.2 m)
+const LINE_X = 3.82;
+function footOut(who) {
+  const R = who ? P2 : P1; if (!R.B.footL) return false;
+  // only a foot on (or just above) the floor: a kicking foot in the air over the line is not stepping out
+  const xs = ['footL', 'footR', 'toeL', 'toeR'].map(n => R.B[n] && R.B[n].getWorldPosition(V())).filter(p => p && p.y < 0.2).map(p => p.x);
+  if (!xs.length) return false;
+  return who ? Math.max(...xs) + 0.05 > COURT_X + LINE_X : Math.min(...xs) - 0.05 < COURT_X - LINE_X;
+}
+function outOfBounds(who) {
+  if (SIM.run) (window.__qlog = window.__qlog || []).push(['OOB', who, state.kick || '-', O.kick || '-', +(state.shoveT || 0).toFixed(2), O.goal, +RG[who].vx.toFixed(2), SHOVE.map(x => x.who + ':' + x.left.toFixed(2)).join(','), +(opp.position.x - fighter.position.x).toFixed(2), state.lastKick || '-', +(time - (state.lastEnd || 0)).toFixed(2), O.lastHitBy || '-']);         // crossing the boundary line: gam-jeom, both back to the centre
   GAME.phase = 'kalyeo';
   penalty(who, 'alanı terk etti', true);
   refStop('KAL-YEO', () => ({ t: 0, dur: 1.0, f0: fighter.position.x, f1: COURT_X - 0.8, o0: opp.position.x, o1: COURT_X + 0.8 }));
@@ -6008,6 +6054,21 @@ function gainMastery(k, n) {
   const after = mLevel(CAREER.mastery[f]);
   if (after > before && !SIM.run) { const F = FAMS.find(x => x.id === f); say(L(`Uzmanlık: ${F.tr} ${after}. seviye · ${F.perk[after]}`, `Mastery: ${F.en} level ${after} · ${F.perkEn[after]}`)); }
 }
+// naeryo / makas: during the lift the athlete adjusts the step towards the distance the kick lands cleanly from
+// (everyone a little, masters more) — too close: a shorter step instead of a knee into the trunk; too far: a longer one
+const ADJ_ROOM = [0.16, 0.2, 0.26, 0.26, 0.36];
+function rangeAdj(name, w, d, ml) {
+  const f = famOf(name); if (f !== 'naeryo' && f !== 'makas') return null;
+  return { want: (SWEET[reBase(name)] ?? kickReach(name, PAIRS[name] ? w : 0) - 0.06), room: ADJ_ROOM[ml] ?? 0.16 };
+}
+// one frame of that adjustment, re-aimed at the distance as it is now (the other athlete may still be moving);
+// returns how far to move along the attacker's forward direction
+function adjStep(A, d, t, hit0, dt, ks) {
+  if (!A || t >= hit0 || A.room <= 0) return 0;
+  const left = Math.max(0.05, hit0 - t), err = d - A.want;
+  const st = clamp(err * Math.min(1, dt * ks / left), -A.room, A.room);
+  A.room -= Math.abs(st); return st;
+}
 const reMax = (k) => { const f = famOf(k), m = mastery(0, k); return f === 'dollyo' ? 2 + (m >= 1) + (m >= 4) : f === 'straight' ? 2 + (m >= 1) + (m >= 4) : 2; };
 const newCareer = () => ({ xp: 0, sp: 0, ranks: { power: 0, speed: 0, cond: 0, flex: 0, def: 0 }, unlocks: [], w: 0, l: 0, titles: [0, 0, 0, 0], mastery: {}, trn: {} });
 let CAREER = (() => { try { return Object.assign(newCareer(), JSON.parse(localStorage.getItem(CAREER_KEY)) || {}); } catch { return newCareer(); } })();
@@ -6272,7 +6333,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { SLIDEX: () => SLIDE, cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
