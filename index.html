@@ -102,6 +102,25 @@ body.hb #camBtn{display:none}
   .ovl .card{padding:12px;gap:8px}
 }
 @media (pointer: coarse){#camBtn{right:10px;top:62px}}
+#trnHud{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:none;z-index:7;text-align:center;pointer-events:none;width:min(560px,94%)}
+body.trn #trnHud{display:block}body.trn #board{display:none !important}
+#trnHud .th{display:flex;gap:14px;justify-content:center;align-items:center;background:rgba(10,14,22,.78);border:1px solid #2c3547;border-radius:10px;padding:6px 14px;font:600 15px Barlow;color:#e9edf6}
+#trnHud .th b{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:1px;color:#ffd23f}
+#trnPrompt{margin-top:10px;font:700 34px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#trnPrompt:not(:empty){display:inline-block;background:rgba(10,14,22,.78);border:1px solid #2c3547;border-radius:12px;padding:6px 18px}
+#trnPrompt small{display:block;font:600 15px Barlow;letter-spacing:0;color:#cfd6e4;margin-top:4px}
+#trnPrompt .ok{color:#3ddc84}#trnPrompt .no{color:#ff6b6b}
+#trnBar{display:flex;gap:6px;justify-content:center;margin-top:8px}#trnBar i{width:46px;height:6px;border-radius:3px;background:#2c3547}
+#trnBar i.on:nth-child(1){background:#b87333}#trnBar i.on:nth-child(2){background:#c9ced8}#trnBar i.on:nth-child(3){background:#e0b23a}
+.tgames{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.tgames{grid-template-columns:1fr}}
+.tgames button{display:grid;gap:6px;text-align:left;padding:12px;border-radius:12px;background:#0f141d;border:1px solid #2c3547;color:var(--ink);cursor:pointer}
+.tgames button b{font:700 20px "Barlow Condensed",sans-serif;letter-spacing:1px}.tgames button i{font-style:normal;color:var(--dim);font-size:13px;line-height:1.35}
+.tgames .med{font-size:13px;color:#cfd6e4}.tgames .med u{text-decoration:none;font-weight:700}
+.mast{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media (max-width:620px){.mast{grid-template-columns:repeat(2,1fr)}}
+.mast div{background:#0f141d;border:1px solid #2c3547;border-radius:10px;padding:8px 10px;display:grid;gap:4px}
+.mast b{font:700 16px "Barlow Condensed",sans-serif;letter-spacing:.5px}.mast u{text-decoration:none;color:#ffd23f}.mast u.off{color:#3a4458}.mast i{font-style:normal;font-size:12px;color:var(--dim);line-height:1.3}
+.mast s{display:block;height:5px;border-radius:3px;background:#2c3547;overflow:hidden;text-decoration:none}.mast s em{display:block;height:100%;background:#ffd23f}
+.trres{display:grid;gap:8px;text-align:center}.trres .big{font:700 46px "Barlow Condensed",sans-serif;letter-spacing:2px}
 #medalCap{position:fixed;left:16px;bottom:16px;display:none;gap:5px;z-index:8;pointer-events:auto;cursor:pointer;width:min(330px,70%)}
 #medalCap.on{display:grid}
 #medalCap .mc{display:flex;gap:9px;align-items:center;background:rgba(10,14,22,.78);border:1px solid #2c3547;border-left:5px solid #b87333;border-radius:9px;padding:6px 10px;font:600 15px Barlow;color:#f2f4fa;animation:mcIn .45s ease-out}
@@ -275,6 +294,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <div class="who"><span>Sporcu: <b id="meTxt">—</b></span><button id="profBtn">Değiştir</button></div>
   <button id="charBtn"><b>Karakter <span id="charTxt" class="ctag"></span></b><i>dört sporcu · seçme ekranı</i></button>
   <button id="careerBtn" class="k"><b>Kariyer</b><i>kuşak al · yetenek ağacı · dört kademe turnuva</i></button>
+  <button id="trnBtn"><b>Antrenman oyunları</b><i>ped · mesafe · kombo — madalya, uzmanlık, XP</i></button>
   <button id="shopBtn"><b>Dükkan <span class="coin" id="coinTxt"></span></b><i>sevinç · saha girişi</i></button>
   <button id="couchBtn"><b>2 Oyuncu</b><i>aynı ekranda karşılıklı</i></button>
   <button id="onlineBtn" disabled><b>Çevrimiçi</b><i>çok yakında</i></button>
@@ -333,6 +353,8 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
   <p class="gnote">Yeşil: gövde · sarı: kafa · gri: puan yok. Seçili kutu parlak çizgiyle görünür. Değişiklikler hemen maçlara da yansır (bu tarayıcıda). Ayarlar'daki "Hitboxları göster" ile maç içinde de görebilirsin.</p>
 </div>
 <div id="medalCap" aria-live="polite"></div>
+<div id="trnMenu" class="ovl" role="dialog" aria-label="Antrenman oyunları"><div class="card wide" id="trnCard"></div></div>
+<div id="trnHud"><div class="th"><b id="trnTitle"></b><span id="trnTime"></span><span id="trnScore"></span></div><div id="trnPrompt"></div><div id="trnBar"><i></i><i></i><i></i></div></div>
 <div id="sets" class="ovl" role="dialog" aria-label="Ayarlar"><div class="card">
   <h2>AYARLAR</h2>
   <label>Dil / Language<select id="sLang"><option value="en">English</option><option value="tr">Türkçe</option></select></label>
@@ -491,7 +513,7 @@ const I18N = (() => {
     ['Çeyrek final', 'Quarterfinal'], ['Yarı final', 'Semifinal'], ['geçildi.', 'cleared.'], ['Sıradaki:', 'Next:'], ['Şampiyon:', 'Champion:'],
     ['Maçı kazandın', 'You won the match'], ['Maçı kaybettin', 'You lost the match'],
     ['Kalk!', 'Get up!'], ['Salon', 'Hall'], ['En düşük (gölgesiz)', 'Lowest (no shadows)'], ['FPS göster', 'Show FPS'], ['Kamera', 'Camera'], ['Yandan (klasik)', 'Side (classic)'], ['Üstten', 'From above'], ['Oyuncunun arkası', 'Behind the player'], ['Otomatik (turnuvaya göre)', 'Automatic (by tournament)'], ['Kulüp salonu', 'Club gym'], ['Ulusal arena', 'National arena'], ['Dünya Şampiyonası', 'World Championships'], ['Karakter', 'Character'], ['dört sporcu · seçme ekranı', 'four athletes · pick one'], ['sevinç · saha girişi', 'celebrations · walk-ons'],
-    ['Ekipman editörü', 'Gear editor'], ['Hitbox editörü', 'Hitbox editor'], ['yelek ve kask sensör bölgeleri', 'trunk protector and helmet sensor areas'], ['Hitboxları göster', 'Show hitboxes'], ['kask · hogu · eldiven yeri ve boyu', 'helmet · trunk protector · gloves: place and size'], ['KARAKTER', 'CHARACTER'], ['2 Oyuncu', '2 Players'], ['aynı ekranda karşılıklı', 'head to head on one screen'], ['Çevrimiçi', 'Online'], ['oda kur ya da koda katıl', 'host a room or join with a code'], ['çok yakında', 'coming soon'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
+    ['Ekipman editörü', 'Gear editor'], ['Antrenman oyunları', 'Training games'], ['ped · mesafe · kombo — madalya, uzmanlık, XP', 'pads · range · combos — medals, mastery, XP'], ['Hitbox editörü', 'Hitbox editor'], ['yelek ve kask sensör bölgeleri', 'trunk protector and helmet sensor areas'], ['Hitboxları göster', 'Show hitboxes'], ['kask · hogu · eldiven yeri ve boyu', 'helmet · trunk protector · gloves: place and size'], ['KARAKTER', 'CHARACTER'], ['2 Oyuncu', '2 Players'], ['aynı ekranda karşılıklı', 'head to head on one screen'], ['Çevrimiçi', 'Online'], ['oda kur ya da koda katıl', 'host a room or join with a code'], ['çok yakında', 'coming soon'], ['üst blok (kafa) ·', 'high block (head) ·'], ['alt blok (gövde) ·', 'low block (body) ·'], ['Ana ses', 'Master volume'], ['Seyirci', 'Crowd'], ['Efekt ve sesler', 'Effects & voices'], ['● TEKRAR', '● REPLAY'], ['Geç ›', 'Skip ›'], ['Ara tekrarlar (raunt arası ve final)', 'Replays (between rounds and in finals)'], ['Dükkan', 'Shop'], ['skin · sevinç · saha girişi', 'skins · celebrations · entrances'], ['Ekrana art arda dokun', 'Tap the screen repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['tuşuna art arda bas', 'repeatedly'], ['Model yükleniyor…', 'Loading models…'], ['Model yüklenemedi:', 'Could not load the models:'],
     ['Skor', 'Score'], ['Geliştirici araçları', 'Developer tools'], ['Ana menü', 'Main menu'], ['Sporcu profili', 'Fighter profile'], ['Turnuva tablosu', 'Tournament bracket'],
     ['Gamepad bağlandı', 'Gamepad connected'], ['Gamepad ayrıldı', 'Gamepad disconnected'],
     // match flow
@@ -1880,7 +1902,7 @@ try {
 // ---- repeat kicks without putting the foot down (ön ayak dollyo, yop, ap, dollyo): after the hit the knee comes
 // back to the chamber and the same leg fires again. Built on first use from the kick's own keys (chamber → extension
 // → landing), kept out of the editor list (non-enumerable), at most two repeats in a row.
-const REPEAT = new Set(['dollyo_front', 'yop', 'ap', 'dollyo']), RE_MAX = 2, RE_T = {};
+const REPEAT = new Set(['dollyo_front', 'yop', 'ap', 'dollyo']), RE_T = {};
 const reBase = (n) => n.endsWith('_re') ? n.slice(0, -3) : n;
 function footDownT(K, f, from) { for (const k of K.keys) if (k.t > from && k.p[f].p[1] < 0.3) return k.t; return K.dur * 0.8; }
 function makeRekick(name) {
@@ -2147,7 +2169,11 @@ const AI_LEVELS = {
     kicks: [['dollyo', 0, 0.18], ['dollyo_front', 0, 0.12], ['ap', 0, 0.06], ['dollyo', 1, 0.18], ['yop', 0, 0.08], ['naeryo', 0, 0.1], ['dwi', 0, 0.1], ['bandae', 0, 0.1], ['dwi_fall', 0, 0.04], ['bandae_fall', 0, 0.04], ['mireo', 0, 0.05]] },
 };
 let AIL = AI_LEVELS.easy;
-function aiPick() { let r = Math.random(); for (const k of AIL.kicks) { if ((r -= k[2]) <= 0) return k; } return AIL.kicks[0]; }
+function aiPick() {
+  const wt = (k) => k[2] * (O.spec && O.spec[famOf(k[0])] ? 1 + 0.5 * O.spec[famOf(k[0])] : 1);
+  let r = Math.random() * AIL.kicks.reduce((a, k) => a + wt(k), 0);
+  for (const k of AIL.kicks) { if ((r -= wt(k)) <= 0) return k; } return AIL.kicks[0];
+}
 // the opponent plays by the player's stamina rules: same costs (charge included), and a kick thrown without
 // enough stamina comes out slower, lower and weaker; below 4 nothing comes out
 function aiKick(k) {
@@ -2165,7 +2191,7 @@ function aiKick(k) {
   oSpend(cost); O.jam = jam; simAtt(1, name, w, jam);
   const lg = KICKS[name].leg || 'R';
   state.kickScoredO = false; O.landed = false;
-  Object.assign(O, { tired, charge, prevFoot: null, contact: null, kick: name, w, t: 0, spamPow: sp.power, ks: (tired ? 1.0 : KICK_SPEED) * AIL.ks * sp.speed, leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
+  Object.assign(O, { tired, charge, prevFoot: null, contact: null, kick: name, w, t: 0, spamPow: sp.power * (1 + 0.03 * mastery(1, name)), ks: (tired ? 1.0 : KICK_SPEED) * AIL.ks * sp.speed * (1 + 0.03 * mastery(1, name) * (famOf(name) === 'spin' ? 2 : 1)), leg: lg === 'L' ? 'R' : 'L', from: O.last, blend: 0, blendT: 0.08, hitDone: false, plan: null, goal: 0 });
 }
 // ---------- second player: a person drives HONG through the same rules (chords, charge, dash, guard high / low) ----------
 const P2C = { on: false, keys: {}, chord: null, blockLvl: null, tap: { k: '', t: 0 }, dash: null };
@@ -2341,7 +2367,7 @@ const SIMAPI = {
   },
 };
 function oppCheckHit(dt, pose, look) {
-  if (!KICKS[O.kick].punch && !O.hitDone && O.t < KICKS[O.kick].hit[1]) { const j = legJammed(P2, O.leg, P1); if (j) { jamReact(1, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
+  if (!KICKS[O.kick].punch && !O.hitDone && O.t < KICKS[O.kick].hit[1]) { const j = legJammed(P2, O.leg, P1, O.kick, 1); if (j) { jamReact(1, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = O.leg, PU = KICKS[O.kick].punch, A = segA(P2, s, O.kick), T = segT(P2, s, O.kick), pv = O.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P1), PU);
   if (!c && !O.contact) return false;
@@ -2873,13 +2899,15 @@ function rgParts(R) {
   });
 }
 // knee or shin of the kicking leg already inside the other trunk: the leg cannot open, whatever the foot touches
-function legJammed(Ra, leg, Rt) {
-  const t = rgParts(Rt)[0];
+function legJammed(Ra, leg, Rt, k, side) {
+  const t = rgParts(Rt)[0], m = k ? mastery(side, k) : 0, f = famOf(k);
+  if ((f === 'naeryo' || f === 'makas') && m >= 3) return null;                 // masters don't get tangled with these
+  const slack = f === 'spin' && m >= 2 ? 0.05 : 0;
   // the thigh and the knee half of the shin only: the lower shin and the foot touching the protector is a kick landing
   for (const [a, b, r, f] of [['thigh' + leg, 'shin' + leg, 0.08, 1], ['shin' + leg, 'foot' + leg, 0.06, 0.4]]) {
     const p0 = Ra.B[a].getWorldPosition(V()), p1 = p0.clone().lerp(Ra.B[b].getWorldPosition(V()), f);
     const r2 = segSeg(p0, p1, t.p, t.q);
-    if (r2.d < r + t.r - 0.015) return r2;
+    if (r2.d < r + t.r - 0.015 - slack) return r2;
   }
   return null;
 }
@@ -2962,7 +2990,15 @@ function startKick(name, w = 0, mv = curMove(), charge = 0) {
   const cost = (kickCost(name, PAIRS[name] ? w : 0, mv) + (state.chaining ? STAM.chain : 0) + 8 * charge) * PK.cost * sp.cost;
   // not enough stamina: the kick still comes out, but slower and lower
   const tired = state.st < cost;
-  state.kspeed = (tired ? 1.0 : KICK_SPEED) * PK.speed * sp.speed; state.spamPow = sp.power;
+  const ml = mastery(0, name), fam = famOf(name);
+  const mSpd = 1 + 0.03 * ml + (fam === 'spin' ? 0.03 * ml : 0) + (fam === 'straight' && ml >= 3 ? 0.06 : 0) + (fam === 'punch' && ml >= 1 ? 0.06 : 0);
+  state.kspeed = (tired ? 1.0 : KICK_SPEED) * PK.speed * sp.speed * mSpd; state.spamPow = sp.power * (1 + 0.03 * ml) * (fam === 'punch' && ml >= 2 ? 1.1 : 1);
+  // naeryo / makas masters adjust their distance during the wind-up towards where the kick lands best
+  state.adj = 0;
+  if ((fam === 'naeryo' || fam === 'makas') && ml >= 1) {
+    const want = kickReach(name, PAIRS[name] ? w : 0) - 0.06, d = opp.position.x - fighter.position.x, room = [0, 0.08, 0.16, 0.16, 0.3][ml];
+    state.adj = clamp(d - want, -room, room);
+  }
   if (!KICKS[name].rekick) state.reps = 0;
   if (tired) { w *= 0.6; tiredMsg('Yorgun · yavaş tekme'); }
   else if (sp.n >= 1.3) tiredMsg(L('Aynı tekme · rakip okuyor', 'Same kick again · they read it'));
@@ -2993,6 +3029,7 @@ function menuOpen() { return document.getElementById('menu').classList.contains(
 function keyDown(k, repeat) {
   if (GE.on) { if (k === 'escape') closeGear(); return; }
   if (MED.on) { if (MED.t > 1.5) medEnd(); return; }
+  if (TRN.on && k === 'escape') { trnStop(false); GAME.mode = 'menu'; showMenu(); return; }
   if (HBE.on) { if (k === 'escape') closeHB(); return; }
   if (NET.guest && !menuOpen() && !document.querySelector('.ovl.open')) {
     if (k === 'escape') { showMenu(); return; }
@@ -3382,6 +3419,8 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   if (q < need) { simRes(side, 'zayif'); react(head, true); push(side ? 0 : 1, kickName, head, 0.5); VFX.impact(c.z.c, q / need, 'weak'); say(`${NM(side)} · temas zayıf, puan yok`); dud(c.z.c, side, q / need); return; }
   const pts = tk ? (head ? 5 : 4) : c.z.pts;              // WT: trunk 2, head 3, turning trunk 4, turning head 5
   simRes(side, 'puan', pts); if (tgt.kick) simFx(side, 'karsi');
+  if (side === 0 && inCareer()) gainMastery(kickName, head ? 2 : 1);
+  if (side === 0 && TRN.on) trnHit(kickName, head, pts);
   VFX.impact(c.z.c, q / need, 'hit'); FX.word = crit ? 'KRİTİK' : powerWord(q / need);
   react(head); push(side ? 0 : 1, kickName, head, 0.8 + 0.4 * charge);
   showPts(side, pts, c.z.name + (tk ? ' · dönerek' : '') + (!side && state.move ? ' · ' + MOVES[state.move] : '') + (tgt.kick ? ' · karşı vuruş' : ''), c.z.c, tk ? 'turn' : head ? 'head' : 'body');
@@ -3506,7 +3545,7 @@ function trackContact(C, c, dt, done) {
   return C.z && (!c || C.age >= 0.07 || done);
 }
 function checkHit(kickName, dt, pose, look) {
-  if (!KICKS[kickName].punch && !state.hitDone && state.t < KICKS[kickName].hit[1]) { const j = legJammed(P1, state.leg, P2); if (j) { jamReact(0, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
+  if (!KICKS[kickName].punch && !state.hitDone && state.t < KICKS[kickName].hit[1]) { const j = legJammed(P1, state.leg, P2, kickName, 0); if (j) { jamReact(0, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = state.leg, PU = KICKS[kickName].punch, A = segA(P1, s, kickName), T = segT(P1, s, kickName);
   const pv = state.prevFoot || [A, T];
   const c = contactTest(pv[0], pv[1], A, T, hitShapes(P2), PU);
@@ -4199,6 +4238,7 @@ function loop() {
 // one step of game logic (no drawing) — the simulator calls this directly, many times per second
 function tick(dt) {
   if (SIM.bot && GAME.mode === 'match') botThink(dt);
+  if (TRN.on) trnStep(dt);
   VFX.update(dt);
   if (FX.stop > 0) { FX.stop -= dt; dt *= 0.06; }
   if (state.slow) dt *= 0.25;
@@ -4243,7 +4283,7 @@ function tick(dt) {
       if (KICKS[state.kick].turn) state.kspeed *= 0.72;           // a missed turning kick leaves you turned away and slow to recover
     }
     const qb = state.queued && reBase(state.queued.name);
-    const canRe = qb && qb === reBase(state.kick) && REPEAT.has(qb) && (state.reps || 0) < RE_MAX && !state.jam;
+    const canRe = qb && qb === reBase(state.kick) && REPEAT.has(qb) && (state.reps || 0) < reMax(qb) && !state.jam;
     if (canRe && RE_T[state.kick] == null) rekickName(qb);
     if (canRe && state.t >= K.hit[1] + 0.01 && state.t < RE_T[state.kick]) {
       // the same kick again while the foot is still up: re-chamber and fire without landing (travel so far is kept)
@@ -4251,7 +4291,9 @@ function tick(dt) {
       const reps = (state.reps || 0) + 1, tr = (state.move ? TRAVEL[state.move] : 0) + (state.reachD || 0), pw = state.spamPow ?? 1;
       fighter.position.x += tr; state.last = shiftPose(pose, -tr); state.kick = null;
       startKick(rekickName(qb, q.w), q.w, 0, 0); state.reps = reps; state.blendT = 0.09;
-      state.spamPow = pw * (reps > 1 ? 0.8 : 0.88);
+      const mr = mastery(0, qb);
+      state.spamPow = pw * (mr >= 2 ? 1 : reps > 1 ? 0.8 : 0.88);
+      if (mr >= 3 && famOf(qb) === 'dollyo') fighter.position.x += Math.min(0.12, Math.max(0, opp.position.x - fighter.position.x - 1.0));   // walks in
       if (!SIM.run && KICKS[state.kick]) document.getElementById('last').textContent = KICKS[state.kick].name + ' ×' + (reps + 1);
       pose = state.last;
     } else if (state.queued && state.t >= K.hit[1] + 0.02 && !KICKS[state.kick].endSwitch) {
@@ -4361,6 +4403,10 @@ function tick(dt) {
   updatePlayerZones();
   state.prevFoot = state.kick ? [segA(P1, state.leg, state.kick), segT(P1, state.leg, state.kick)] : null;
   checkClash();
+  if (state.kick && state.adj && !state.hitDone) {        // mastery: glide a little towards the ideal range before the leg arrives
+    const K = KICKS[state.kick], left = Math.max(0.05, K.hit[0] - state.t), step = state.adj * Math.min(1, dt / left);
+    fighter.position.x += step; state.adj -= step; if (state.t >= K.hit[0]) state.adj = 0;
+  }
   rgStep(dt);
   if (SET.showHB && !HL.play) hbDraw([P1, P2], null); else if (!HBE.on) HBV.group.visible = false;
   slideApart(dt);
@@ -4980,6 +5026,146 @@ function hbLoop(dt) {
   hbDraw([P1], HBE.sel);
   updateReferee(dt, 0); frame(dt); renderer.render(scene, camera);
 }
+// ---------- training games: pads, the distance ladder, the combo exam ----------
+// Played against the pad holder (the training target). Bronze / silver / gold by score; a better medal than before
+// pays XP once (a first gold also a skill point), and every clean hit adds mastery to its family (up to 12 a session).
+const TRN = { on: false };
+const TRN_GAMES = {
+  pads: { tr: 'Ritim pedleri', en: 'Reaction pads', time: 45, med: [14, 24, 34],
+    dtr: 'Ped yanınca o bölgeye vur: yeşil gövde, sarı kafa. Hızlı vuruş +1. Süre: 45 sn.', den: 'Hit the pad that lights up: green trunk, yellow head. Quick hits +1. 45 s.' },
+  ladder: { tr: 'Mesafe merdiveni', en: 'Distance ladder', time: 0, med: [7, 12, 16],
+    dtr: 'Ped tutucu bir mesafeye geçer ve bir teknik ister. O mesafeden o tekniği temiz vur. 10 aşama.', den: 'The pad holder moves to a distance and calls a technique. Land it cleanly from there. 10 stages.' },
+  combo: { tr: 'Kombo sınavı', en: 'Combo exam', time: 0, med: [9, 16, 22],
+    dtr: 'Ekrandaki seriyi sırayla ve kesmeden vur (aralarda en fazla 2 sn). 6 seri.', den: 'Land the sequence in order without a break (2 s between hits at most). 6 sequences.' },
+};
+const LADDER_K = ['dollyo_front', 'dollyo', 'dwi', 'naeryo', 'makas', 'yop', 'bandae'];
+const COMBOS = [['dollyo_front', 'dollyo_front'], ['dollyo_front', 'dollyo'], ['dollyo', 'dwi'], ['jireugi', 'dollyo'],
+  ['dollyo_front', 'dollyo_front', 'dollyo_front'], ['yop', 'dollyo'], ['dollyo_front', 'bandae'], ['jireugi', 'jireugi', 'dollyo_front']];
+const kName = (k) => KICKS[k] ? KICKS[k].name.split(' · ')[0] : k;
+const trnTarget = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex(128, 128, (g, w) => { g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 10, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 24, 0, 7); g.fill(); }), transparent: true, depthTest: false, blending: THREE.AdditiveBlending }));
+trnTarget.renderOrder = 9; trnTarget.visible = false; scene.add(trnTarget);
+function openTraining() {
+  const best = (CAREER.trn || {}), md = ['—', '🥉', '🥈', '🥇'];
+  let h = `<div class="top"><h2>${L('ANTRENMAN OYUNLARI', 'TRAINING GAMES')}</h2></div><div class="tgames">`;
+  for (const id in TRN_GAMES) { const G = TRN_GAMES[id];
+    h += `<button data-g="${id}"><b>${esc(L(G.tr, G.en))}</b><i>${esc(L(G.dtr, G.den))}</i><span class="med">${L('En iyi', 'Best')}: <u>${md[best[id] || 0]}</u> · ${L('Bronz', 'Bronze')} ${G.med[0]} · ${L('Gümüş', 'Silver')} ${G.med[1]} · ${L('Altın', 'Gold')} ${G.med[2]}</span></button>`; }
+  h += `</div><h3>${L('UZMANLIK', 'MASTERY')}</h3>${masteryHTML()}
+    <div class="foot"><button id="trnFree">${L('Serbest antrenman', 'Free training')}</button><button id="trnBack" class="k"><b>${L('Menü', 'Menu')}</b></button></div>`;
+  const card = document.getElementById('trnCard'); card.innerHTML = h; document.getElementById('trnMenu').classList.add('open');
+  card.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); trnStart(b.dataset.g); }));
+  document.getElementById('trnFree').addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); TIMERS.length = 0; startMode('dummy'); });
+  document.getElementById('trnBack').addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); showMenu(); });
+}
+function masteryHTML() {
+  const M = CAREER.mastery || {};
+  return `<div class="mast">` + FAMS.map(F => { const p = M[F.id] || 0, l = mLevel(p), nx = MLV[l + 1], pct = nx ? Math.round(100 * (p - MLV[l]) / (nx - MLV[l])) : 100;
+    return `<div><b>${esc(L(F.tr, F.en))} <u>${'★'.repeat(l)}</u><u class="off">${'★'.repeat(4 - l)}</u></b><s><em style="width:${pct}%"></em></s><i>${l ? esc(L(F.perk[l], F.perkEn[l])) : L('Temiz vuruşlarla gelişir', 'Grows with clean hits')}${nx ? ` · ${L('sonraki', 'next')}: ${esc(L(F.perk[l + 1], F.perkEn[l + 1]))}` : ''}</i></div>`; }).join('') + `</div>`;
+}
+document.getElementById('trnBtn').addEventListener('click', () => { if (!ME) { openProfile(() => { document.getElementById('menu').classList.add('open'); openTraining(); }); return; } openTraining(); });
+function trnStart(id) {
+  document.getElementById('trnMenu').classList.remove('open'); GAME.paused = false;
+  TIMERS.length = 0; startMode('dummy');
+  const G = TRN_GAMES[id];
+  Object.assign(TRN, { on: true, id, t: 0, score: 0, left: G.time, tgt: null, gap: 0.8, stage: 0, step: 0, wait: 0, gained: 0, msgT: 0, list: null });
+  document.body.classList.add('trn'); document.getElementById('trnTitle').textContent = L(G.tr, G.en);
+  if (id === 'combo') TRN.list = COMBOS.slice().sort(() => Math.random() - 0.5).slice(0, 6);
+  if (id === 'ladder') trnLadderNext(true);
+  if (id === 'combo') trnComboShow();
+  trnHud();
+}
+function trnHud() {
+  const G = TRN_GAMES[TRN.id];
+  document.getElementById('trnScore').textContent = L('Puan ', 'Score ') + TRN.score;
+  document.getElementById('trnTime').textContent = TRN.id === 'pads' ? Math.ceil(Math.max(0, TRN.left)) + ' sn' : TRN.id === 'ladder' ? `${Math.min(10, TRN.stage)}/10` : `${Math.min(6, TRN.stage + 1)}/6`;
+  document.querySelectorAll('#trnBar i').forEach((el, i) => el.classList.toggle('on', TRN.score >= G.med[i]));
+}
+function trnSay(html, ms = 0) { document.getElementById('trnPrompt').innerHTML = html; TRN.msgT = ms / 1000; }
+function trnLadderNext(first) {
+  if (!first) TRN.stage++;
+  if (TRN.stage >= 10) { trnStop(true); return; }
+  const k = LADDER_K[Math.floor(Math.random() * LADDER_K.length)];
+  const d = clamp(kickReach(k, 0) - 0.06 + (Math.random() - 0.5) * 0.08, 1.0, 2.3);
+  TRN.k = k; TRN.goalX = fighter.position.x + d; TRN.wait = 4.2; TRN.t0 = TRN.t;
+  trnSay(`${esc(kName(k))}<small>${L('bu mesafeden', 'from this range')}</small>`);
+}
+function trnComboShow() {
+  const c = TRN.list[TRN.stage]; if (!c) { trnStop(true); return; }
+  trnSay(c.map((k, i) => `<span class="${i < TRN.step ? 'ok' : ''}">${esc(kName(k))}</span>`).join(' → ') + `<small>${TRN.step ? L('devam et — kesme', 'keep going — no break') : L('seriye başla', 'start the sequence')}</small>`);
+}
+function trnStep(dt) {
+  if (GAME.mode !== 'dummy') return;
+  TRN.t += dt;
+  if (TRN.msgT > 0 && (TRN.msgT -= dt) <= 0) { if (TRN.id === 'combo') trnComboShow(); else if (TRN.id === 'pads') trnSay(''); }
+  if (TRN.id === 'pads') {
+    TRN.left -= dt; if (TRN.left <= 0) { trnStop(true); return; }
+    if (!TRN.tgt && (TRN.gap -= dt) <= 0) {
+      const head = Math.random() < 0.35, life = 1.9 - 0.9 * (TRN.t / TRN_GAMES.pads.time);
+      TRN.tgt = { zone: head ? 'head' : 'body', life, max: life };
+    }
+    if (TRN.tgt) { TRN.tgt.life -= dt; if (TRN.tgt.life <= 0) { TRN.tgt = null; TRN.gap = 0.35; } }
+  } else if (TRN.id === 'ladder') {
+    const dx = TRN.goalX - opp.position.x;                   // the pad holder takes small steps to the new distance
+    if (Math.abs(dx) > 0.01) { const st = Math.sign(dx) * Math.min(Math.abs(dx), dt * 1.6); opp.position.x += st; for (const sd of 'LR') OFEET[sd].x += st; }
+    if ((TRN.wait -= dt) <= 0) { trnSay(`<span class="no">${L('Süre doldu', 'Time')}</span>`); trnLadderNext(); }
+  } else if (TRN.id === 'combo') {
+    if (TRN.step > 0 && (TRN.wait -= dt) <= 0) { TRN.step = 0; trnSay(`<span class="no">${L('Seri kesildi', 'Sequence broken')}</span><small>${L('baştan', 'from the top')}</small>`, 900); TRN.fails = (TRN.fails || 0) + 1;
+      if (TRN.fails >= 2) { TRN.fails = 0; TRN.stage++; if (TRN.stage >= TRN.list.length) { trnStop(true); return; } } }
+  }
+  // the lit pad
+  if (TRN.tgt) {
+    const C = colliders(P2).find(c => c.h.id === (TRN.tgt.zone === 'head' ? 'head' : 'chestF'));
+    if (C) { trnTarget.visible = true; trnTarget.position.copy(C.c).add(V(-0.16, 0, 0.12)); const k = TRN.tgt.life / TRN.tgt.max;
+      trnTarget.scale.setScalar(TRN.tgt.zone === 'head' ? 0.32 : 0.42); trnTarget.material.color.set(TRN.tgt.zone === 'head' ? 0xffd23f : 0x3ddc84); trnTarget.material.opacity = 0.35 + 0.65 * k; }
+  } else trnTarget.visible = false;
+  trnHud();
+}
+function trnHit(k, head, pts) {
+  if (!TRN.on || pts <= 0) return;
+  if (TRN.gained < 12) { gainMastery(k, 1); TRN.gained++; }
+  const b = reBase(k);
+  if (TRN.id === 'pads') {
+    if (!TRN.tgt || (TRN.tgt.zone === 'head') !== !!head) return;
+    const quick = TRN.tgt.max - TRN.tgt.life < 0.6;
+    TRN.score += (head ? 2 : 1) + (quick ? 1 : 0); TRN.tgt = null; TRN.gap = 0.3;
+    trnSay(`<span class="ok">${head ? L('KAFA', 'HEAD') : L('GÖVDE', 'TRUNK')}${quick ? ' · ' + L('HIZLI', 'QUICK') : ''}</span>`, 500);
+  } else if (TRN.id === 'ladder') {
+    if (famOf(b) !== famOf(TRN.k) && b !== TRN.k) { trnSay(`<span class="no">${L('Yanlış teknik', 'Wrong technique')}</span><small>${esc(kName(TRN.k))}</small>`); return; }
+    const fast = TRN.t - TRN.t0 < 2.2; TRN.score += 1 + (fast ? 1 : 0);
+    trnSay(`<span class="ok">${L('Temiz', 'Clean')}${fast ? ' · ' + L('HIZLI', 'QUICK') : ''}</span>`); setTimeout(() => TRN.on && TRN.id === 'ladder' && trnLadderNext(), 0);
+  } else if (TRN.id === 'combo') {
+    const c = TRN.list[TRN.stage]; if (!c) return;
+    const want = c[TRN.step];
+    if (b !== want && !(famOf(b) === famOf(want) && famOf(b) === 'punch')) { if (TRN.step) { TRN.step = 0; trnSay(`<span class="no">${L('Sıra yanlış', 'Wrong order')}</span>`, 900); } return; }
+    TRN.step++; TRN.score++; TRN.wait = 2.0;
+    if (TRN.step >= c.length) { TRN.score += 2; TRN.stage++; TRN.step = 0; TRN.fails = 0; trnSay(`<span class="ok">${L('SERİ TAMAM', 'SEQUENCE DONE')} +2</span>`, 900);
+      if (TRN.stage >= TRN.list.length) { setTimeout(() => trnStop(true), 700); } }
+    else trnComboShow();
+  }
+  trnHud();
+}
+function trnStop(finished) {
+  if (!TRN.on) return;
+  TRN.on = false; trnTarget.visible = false; document.body.classList.remove('trn'); trnSay('');
+  if (!finished) return;
+  const G = TRN_GAMES[TRN.id], m = G.med.filter(v => TRN.score >= v).length;
+  CAREER.trn = CAREER.trn || {}; const was = CAREER.trn[TRN.id] || 0, XPM = [0, 10, 20, 40];
+  let rew = [];
+  if (m > was) { const xp = XPM[m] - XPM[was]; CAREER.xp += xp; rew.push(`+${xp} XP`); CAREER.trn[TRN.id] = m;
+    if (m === 3) { CAREER.sp += 1; rew.push(`+1 ${L('yetenek puanı', 'skill point')}`); } }
+  if (TRN.gained) rew.push(`+${TRN.gained} ${L('uzmanlık', 'mastery')}`);
+  saveCareer();
+  GAME.mode = 'menu'; GAME.paused = true;
+  const card = document.getElementById('trnCard');
+  card.innerHTML = `<div class="trres"><h2>${esc(L(G.tr, G.en))}</h2><div class="big">${['—', '🥉', '🥈', '🥇'][m]}</div>
+    <p>${L('Puan', 'Score')}: <b>${TRN.score}</b> · ${[L('Madalya yok', 'No medal'), L('Bronz', 'Bronze'), L('Gümüş', 'Silver'), L('Altın', 'Gold')][m]}</p>
+    <p style="color:var(--dim)">${rew.length ? rew.join(' · ') : L('Ödül: önceki en iyini geçince', 'Rewards: when you beat your best')}</p>${masteryHTML()}
+    <div class="foot"><button id="trnAgain" class="k"><b>${L('Tekrar', 'Again')}</b></button><button id="trnMore">${L('Diğer oyunlar', 'Other games')}</button></div></div>`;
+  document.getElementById('trnMenu').classList.add('open');
+  const id = TRN.id;
+  document.getElementById('trnAgain').addEventListener('click', () => { document.getElementById('trnMenu').classList.remove('open'); trnStart(id); });
+  document.getElementById('trnMore').addEventListener('click', openTraining);
+}
 // ---------- medal ceremony: the podium after a tournament (2 · 1 · 3 · 3, as in WT events) ----------
 // The four medallists stand on the podium in their doboks (no protectors), medals go round their necks bronze →
 // silver → gold, the champion celebrates, four flags go up. Any key or tap skips it.
@@ -5203,6 +5389,7 @@ function startMode(m, lv) {
   if (m === 'gear') { GAME.mode = 'gear'; hideMenu(); resetFighters(0, OPP_X); openGear(); return; }
   if (m === 'hitbox') { GAME.mode = 'hitbox'; hideMenu(); resetFighters(0, OPP_X); openHB(); return; }
   if (m === 'editor') { GAME.mode = 'editor'; hideMenu(); resetFighters(-0.15, OPP_X); openEditor(true); return; }
+  if (m !== 'dummy' && TRN.on) trnStop(false);
   if (m === 'dummy') { setNames(ME, { name: L('HEDEF', 'TARGET'), code: '' }); GAME.mode = 'dummy'; GAME.phase = 'idle'; hideMenu(); resetFighters(-0.15, OPP_X); say('Antrenman · rakip hareketsiz'); return; }
   P2C.on = m === 'pvp'; P2C.keys = {}; P2C.chord = null; P2C.dash = null; P2C.blockLvl = null;
   if (m === 'pvp') { GAME.stage = NET.on ? L('Çevrimiçi maç', 'Online match') : L('2 oyuncu', '2 players'); setNames(ME || { name: L('OYUNCU 1', 'PLAYER 1'), code: '' }, NET.on ? NET.peerProfile || { name: 'HONG', code: '' } : { name: L('OYUNCU 2', 'PLAYER 2'), code: '' }); m = 'match'; }
@@ -5279,6 +5466,7 @@ document.getElementById('charBack').addEventListener('click', () => document.get
 const myLook = () => ME && ME.look && ME.look !== 'auto' ? ME.look : pickedLook() || lookFor(ME ? ME.code : 'TUR', ME ? ME.name : '');
 const cleanName = (t) => String(t || '').replace(/[^\p{L}\p{N} .\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).toLocaleUpperCase('tr-TR');
 function setNames(a, b) {
+  O.spec = b && b.spec ? b.spec : null;
   PLAY.names = [a ? a.name : 'CHUNG', b ? b.name : 'HONG']; PLAY.codes = [a ? a.code : '', b ? b.code : ''];
   applyLook(P1, a && (a === ME || a.you) ? myLook() : a && a.look && a.look !== 'auto' ? a.look : lookFor(PLAY.codes[0], PLAY.names[0]));
   applyLook(P2, b && b.look && b.look !== 'auto' ? b.look : lookFor(PLAY.codes[1], PLAY.names[1]));
@@ -5721,7 +5909,47 @@ const UNLOCKS = [
   { id: 'fall', kicks: ['dwi_fall', 'bandae_fall'], tr: 'Düşerek tekmeler', en: 'Falling kicks', need: { power: 2, cond: 1 } },
 ];
 const UNLOCK_COST = 2;
-const newCareer = () => ({ xp: 0, sp: 0, ranks: { power: 0, speed: 0, cond: 0, flex: 0, def: 0 }, unlocks: [], w: 0, l: 0, titles: [0, 0, 0, 0] });
+// ---- mastery (uzmanlık): each family of techniques levels up with clean hits in career bouts and in the training games.
+// Level 0–4. Every level: +3% speed and +3% impact for that family; the families also get something of their own.
+const FAMS = [
+  { id: 'dollyo', tr: 'Dollyo', en: 'Roundhouse', kicks: ['dollyo', 'dollyo_front', 'dollyo_head'],
+    perk: ['', 'Ayağı indirmeden 3 tekme', 'Tekrarlar zayıflamaz', 'Tekrarlarda üstüne yürür', 'Ayağı indirmeden 4 tekme'],
+    perkEn: ['', '3 kicks without landing', 'Repeats keep their power', 'Walks in on the repeats', '4 kicks without landing'] },
+  { id: 'spin', tr: 'Dönerek', en: 'Spinning', kicks: ['dwi', 'dwi_jump', 'dwi_fall', 'bandae', 'bandae_fall', 'tornado'],
+    perk: ['', 'Dönüş daha hızlı', 'Yakında daha az takılır', 'Havada ve düşerek dwi hızlanır', 'Dönerek tekmeler en hızlı'],
+    perkEn: ['', 'Faster turn', 'Jams less up close', 'Jumping and falling dwi faster', 'Fastest spinning kicks'] },
+  { id: 'naeryo', tr: 'Naeryo', en: 'Axe kick', kicks: ['naeryo'],
+    perk: ['', 'Menzile kendini ayarlar (±8 cm)', 'Daha dar mesafeden (±16 cm)', 'Yakında takılmaz', 'Her mesafeden (±30 cm)'],
+    perkEn: ['', 'Adjusts to the range (±8 cm)', 'From closer (±16 cm)', 'No jams up close', 'From any range (±30 cm)'] },
+  { id: 'makas', tr: 'Makas', en: 'Scissor kick', kicks: ['makas', 'makas_head'],
+    perk: ['', 'Menzile kendini ayarlar (±8 cm)', 'Daha uzaktan (±16 cm)', 'Yakında takılmaz', 'Her mesafeden (±30 cm)'],
+    perkEn: ['', 'Adjusts to the range (±8 cm)', 'From further (±16 cm)', 'No jams up close', 'From any range (±30 cm)'] },
+  { id: 'straight', tr: 'Düz tekmeler', en: 'Straight kicks', kicks: ['yop', 'ap', 'mireo'],
+    perk: ['', 'Yop ayağı indirmeden 3', 'İtme tekmesi daha çok iter', 'Yop/ap hızlanır', 'Yop ayağı indirmeden 4'],
+    perkEn: ['', 'Side kick 3 without landing', 'Push kick pushes further', 'Side/front kick faster', 'Side kick 4 without landing'] },
+  { id: 'punch', tr: 'Yumruk', en: 'Punch', kicks: ['jireugi', 'jireugi_rear'],
+    perk: ['', 'Yumruk daha hızlı', 'Yumruk daha sert', 'Yumruktan tekmeye geçiş hızlı', 'Usta yumruk'],
+    perkEn: ['', 'Faster punch', 'Harder punch', 'Quick punch-to-kick', 'Master punch'] },
+];
+const MLV = [0, 12, 35, 70, 120];                         // mastery points for levels 1–4
+const famOf = (k) => { const b = reBase(k || ''); const f = FAMS.find(F => F.kicks.includes(b)); return f ? f.id : null; };
+const mLevel = (pts) => { let l = 0; MLV.forEach((v, i) => { if (pts >= v) l = i; }); return l; };
+// whose mastery applies: the career player's in career bouts and the training games; a rival's from their profile
+function mastery(side, k) {
+  const f = famOf(k); if (!f) return 0;
+  if (side === 1) return (O.spec && O.spec[f]) || 0;
+  return (inCareer() || TRN.on) ? mLevel((CAREER.mastery || {})[f] || 0) : 0;
+}
+function gainMastery(k, n) {
+  const f = famOf(k); if (!f) return;
+  CAREER.mastery = CAREER.mastery || {};
+  const before = mLevel(CAREER.mastery[f] || 0);
+  CAREER.mastery[f] = (CAREER.mastery[f] || 0) + n; saveCareer();
+  const after = mLevel(CAREER.mastery[f]);
+  if (after > before && !SIM.run) { const F = FAMS.find(x => x.id === f); say(L(`Uzmanlık: ${F.tr} ${after}. seviye · ${F.perk[after]}`, `Mastery: ${F.en} level ${after} · ${F.perkEn[after]}`)); }
+}
+const reMax = (k) => { const f = famOf(k), m = mastery(0, k); return f === 'dollyo' ? 2 + (m >= 1) + (m >= 4) : f === 'straight' ? 2 + (m >= 1) + (m >= 4) : 2; };
+const newCareer = () => ({ xp: 0, sp: 0, ranks: { power: 0, speed: 0, cond: 0, flex: 0, def: 0 }, unlocks: [], w: 0, l: 0, titles: [0, 0, 0, 0], mastery: {}, trn: {} });
 let CAREER = (() => { try { return Object.assign(newCareer(), JSON.parse(localStorage.getItem(CAREER_KEY)) || {}); } catch { return newCareer(); } })();
 const saveCareer = () => { try { localStorage.setItem(CAREER_KEY, JSON.stringify(CAREER)); } catch {} };
 const beltOf = (xp) => { let b = 0; BELTS.forEach((B2, i) => { if (xp >= B2.xp) b = i; }); return b; };
@@ -5759,7 +5987,7 @@ function openCareer() {
     }
     h += '</div>';
   }
-  h += `</div><h3>${L('TEKNİKLER', 'TECHNIQUES')}</h3><div class="tech">`;
+  h += `</div><h3>${L('UZMANLIK', 'MASTERY')}</h3>${masteryHTML()}<h3>${L('TEKNİKLER', 'TECHNIQUES')}</h3><div class="tech">`;
   for (const u of UNLOCKS) {
     const own = C.unlocks.includes(u.id), met = Object.entries(u.need).every(([k, v]) => C.ranks[k] >= v), can = !own && met && C.sp >= UNLOCK_COST;
     const req = Object.entries(u.need).map(([k, v]) => { const st = STATS.find(x => x.id === k); return `${L(st.tr, st.en)} ${v}`; }).join(' + ');
@@ -5870,7 +6098,11 @@ function newTournament(tier = null) {
   const used = new Set([ME.code]), P = [{ ...ME, you: true, lv: null }];
   for (let i = 0; i < 7; i++) {
     const f = randomFighter(used); used.add(f.code);
-    P.push({ ...f, lv: tier != null ? TIERS[tier].lv[i] : i === 6 ? 'hard' : Math.random() < 0.5 ? 'easy' : 'medium' });
+    const lv = tier != null ? TIERS[tier].lv[i] : i === 6 ? 'hard' : Math.random() < 0.5 ? 'easy' : 'medium';
+    const spec = {}, top = { easy: 2, medium: 3, hard: 4 }[lv], n = lv === 'easy' ? (Math.random() < 0.5 ? 1 : 0) : Math.random() < 0.4 ? 2 : 1;
+    const fams = ['dollyo', 'spin', 'naeryo', 'makas', 'straight', 'punch'].sort(() => Math.random() - 0.5).slice(0, n);
+    fams.forEach(fm => { spec[fm] = Math.max(1, top - Math.floor(Math.random() * 2)); });
+    P.push({ ...f, lv, spec });
   }
   Object.assign(TOUR, { on: true, P, rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], res: [[]], over: false, champ: null, career: tier, gain: { xp: 0, sp: 0 } });
 }
@@ -5980,7 +6212,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
