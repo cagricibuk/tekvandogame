@@ -20,6 +20,7 @@ html,body{margin:0;height:100%;background:#0b0e14;color:var(--ink);font:15px/1.4
 body:not(.reel) #menu .mshade{background:linear-gradient(90deg,rgba(5,9,18,.95),rgba(5,9,18,.82) 45%,rgba(5,9,18,.55))}
 body:has(#menu.open) #board,body:has(#menu.open) #banner{visibility:hidden}
 #menu>*{position:relative}
+#reelFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}#reelFade.cut{animation:rFade .5s ease-out}@keyframes rFade{0%{opacity:.85}100%{opacity:0}}
 #menu .mhead{display:flex;align-items:center;gap:22px;padding:18px clamp(16px,4vw,48px) 6px}
 #menu .mlogo{display:grid;line-height:.9;transform:skewX(-8deg)}
 #menu .mlogo b{font:800 38px "Barlow Condensed",sans-serif;letter-spacing:4px}
@@ -352,7 +353,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 <div id="tapStart" role="button" aria-label="Start"><div><h1>TAEKWONDO<span>CHAMPION</span></h1><p data-t="tap"></p></div></div>
 <div id="rotate"><div><div>⟳</div><p data-t="rotate"></p><button id="rotOk" data-t="anyway"></button></div></div>
 <div id="menu" class="open" role="dialog" aria-label="Ana menü">
-  <div class="mshade"></div>
+  <div class="mshade"></div><div id="reelFade"></div>
   <header class="mhead">
     <div class="mlogo"><b>TAEKWONDO</b><span>CHAMPION</span></div>
     <div class="mcrumb" id="mCrumb"></div>
@@ -4485,7 +4486,7 @@ function reelLoad() {
 }
 const reelWanted = () => REEL.clips.length && menuOpen() && GAME.mode === 'menu' && !HL.play && !MED.on && P1.mesh && P2.mesh;
 function reelStart() {
-  REEL.saved = hlSnap(); REEL.on = true; REEL.i = Math.floor(Math.random() * REEL.clips.length); REEL.pt = REEL.clips[REEL.i].fr[0].t; REEL.ang = Math.random() * 6.28;
+  REEL.saved = hlSnap(); REEL.on = true; REEL.cam = null; REEL.i = Math.floor(Math.random() * REEL.clips.length); REEL.pt = REEL.clips[REEL.i].fr[0].t; REEL.ang = Math.random() * 6.28;
   REEL.vis = [opp.visible, RF.root.visible]; opp.visible = true; RF.root.visible = false; document.body.classList.add('reel');   // the referee would stand between them
 }
 function reelStop() {
@@ -4493,19 +4494,35 @@ function reelStop() {
   if (REEL.saved) hlApply(REEL.saved, REEL.saved, 0); REEL.saved = null;
   opp.visible = REEL.vis[0]; RF.root.visible = REEL.vis[1]; FEET.ok = false; OFEET.ok = false;
 }
+// TV-style shots: each clip gets one fixed broadcast camera, placed once from where the hit happened (never from the
+// fighters' moving bodies, so nothing jitters) with only a slow, steady push-in over the clip
+const REEL_SHOTS = [
+  { p: [0, 3.0, 9.8], t: [0, 0.95, 0] },        // main broadcast camera: high and wide
+  { p: [0.3, 1.0, 6.7], t: [0, 1.05, 0] },      // low side camera
+  { p: [4.2, 2.1, 7.0], t: [0, 0.95, 0] },      // corner camera (red side)
+  { p: [-4.4, 1.9, 6.6], t: [0, 0.95, 0] },     // corner camera (blue side)
+];
+const _rp = new THREE.Vector3(), _rt = new THREE.Vector3(), _rd = new THREE.Vector3(), _rr = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function reelShot() {
+  const C = REEL.clips[REEL.i], S = REEL_SHOTS[REEL.shot = (REEL.shot == null ? Math.floor(Math.random() * REEL_SHOTS.length) : REEL.shot + 1 + Math.floor(Math.random() * (REEL_SHOTS.length - 1))) % REEL_SHOTS.length];
+  const X = clamp(C.x, COURT_X - 3.2, COURT_X + 3.2);
+  REEL.cam = { p: new THREE.Vector3(X + S.p[0], S.p[1], S.p[2]), t: new THREE.Vector3(X + S.t[0], S.t[1], S.t[2]), t0: C.fr[0].t, len: C.fr[C.fr.length - 1].t - C.fr[0].t };
+  const f = document.getElementById('reelFade'); if (f) { f.classList.remove('cut'); void f.offsetWidth; f.classList.add('cut'); }
+}
 function reelStep(dt) {
   const C = REEL.clips[REEL.i], fr = C.fr;
+  if (!REEL.cam) reelShot();
   REEL.pt += dt * (0.22 + 0.5 * sstep(0.25, 0.9, Math.abs(REEL.pt - C.t)));     // slow motion, slowest around the impact
-  if (REEL.pt >= fr[fr.length - 1].t) { REEL.i = (REEL.i + 1) % REEL.clips.length; REEL.pt = REEL.clips[REEL.i].fr[0].t; REEL.ang += 1.1; return; }
+  if (REEL.pt >= fr[fr.length - 1].t) { REEL.i = (REEL.i + 1) % REEL.clips.length; REEL.pt = REEL.clips[REEL.i].fr[0].t; REEL.cam = null; return; }
   let k = 0; while (k < fr.length - 2 && fr[k + 1].t <= REEL.pt) k++;
   const a = fr[k], b = fr[k + 1], u = clamp((REEL.pt - a.t) / Math.max(1e-4, b.t - a.t), 0, 1);
   hlApply(a.f, b.f, u);
-  REEL.ang += dt * 0.12;
-  const nb = HL_NB(), cx = (a.f[0] + a.f[nb * 10]) / 2, ty = clamp(C.y, 0.8, 1.35);
-  // both athletes in the right part of the picture (the tiles cover the left), the camera drifting around them
-  const r = 6.6 + 0.6 * Math.sin(REEL.ang * 0.7), side = 0.42 * Math.sin(REEL.ang);   // the lens is narrow (32°): keep well back
-  camera.position.set(cx - 2.1 + r * Math.sin(side), 1.45 + 0.25 * Math.sin(REEL.ang * 0.5), r * Math.cos(side));
-  controls.target.set(cx - 2.1, ty - 0.05, 0); camera.lookAt(controls.target);
+  const Q = REEL.cam, q = clamp((REEL.pt - Q.t0) / Math.max(0.1, Q.len), 0, 1);
+  _rp.copy(Q.p).lerp(Q.t, 0.04 * q);                                             // the slow push-in
+  // keep the action in the right part of the picture where the tiles leave room (a fixed offset, not a follow)
+  _rd.copy(Q.t).sub(_rp); const D = _rd.length(); _rd.normalize(); _rr.crossVectors(_rd, _up).normalize();
+  _rt.copy(Q.t).addScaledVector(_rr, innerWidth > 820 ? -0.2 * D : 0);
+  camera.position.copy(_rp); controls.target.copy(_rt); camera.lookAt(_rt);
 }
 function playHighlights(clips, title, done) {
   if (!SET.replay || !clips.length || !P1.mesh) { done(); return; }
