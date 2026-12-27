@@ -82,6 +82,7 @@ body:has(#menu.open) #board,body:has(#menu.open) #banner{visibility:hidden}
   #menu .tile.big{min-height:134px}#menu .tile.big b{font-size:26px}#menu .tile i{font-size:11px}#menu .mlogo b{font-size:26px}#menu .mlogo span{font-size:12px;letter-spacing:7px}
   #menu .mhead{padding-top:10px}#menu .mfoot{display:none}#menu .mcrumb{display:none}#menu .dgrid,#menu .dgrid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}#menu .kgrid{grid-template-columns:1fr}}
 body.touch #menu [data-mode=editor]{display:none}
+.cg #menu [data-go=dev],.cg #menu [data-go=devlog],.cg #menu #onlineBtn,.cg #menu #lastMatch,.cg #fsBtn{display:none!important}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
@@ -169,12 +170,14 @@ body.trn #trnHud{display:block}body.trn #board{display:none !important}
 #trnHud .th{display:flex;gap:14px;justify-content:center;align-items:center;background:rgba(10,14,22,.78);border:1px solid #2c3547;border-radius:10px;padding:6px 14px;font:600 15px Barlow;color:#e9edf6}
 #trnHud .th b{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:1px;color:#ffd23f}
 #trnPrompt{margin-top:10px;font:700 34px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-#trnPrompt:not(:empty){display:inline-block;background:rgba(10,14,22,.78);border:1px solid #2c3547;border-radius:12px;padding:6px 18px}
+#trnPrompt:not(:empty){display:inline-block;background:rgba(10,14,22,.93);border:1px solid #2c3547;border-radius:12px;padding:6px 18px}
 #trnPrompt small{display:block;font:600 15px Barlow;letter-spacing:0;color:#cfd6e4;margin-top:4px}
 #trnPrompt .ok{color:#3ddc84}#trnPrompt .no{color:#ff6b6b}
 #trnPrompt kbd{display:inline-block;min-width:1.7em;padding:1px 7px;margin:0 2px;border-radius:7px;background:#1b2230;border:1px solid #4a5670;border-bottom-width:3px;font:700 20px/1.3 Barlow,sans-serif;color:#ffd23f;vertical-align:middle}
 #trnPrompt .keys{display:block;margin-top:6px;font:600 15px Barlow;color:#cfd6e4}
 #trnPrompt .keys em{font-style:normal;color:#8d97ab;margin:0 4px}
+#tutSkip{position:fixed;right:16px;bottom:16px;z-index:8;display:none;min-height:40px;padding:6px 14px;background:rgba(10,14,22,.8);border:1px solid #3a4a6a;color:#cfd8e8;font:600 14px Barlow;border-radius:8px;cursor:pointer}
+body.tut #tutSkip{display:block}body.tut #trnBar{display:none}body.tut:has(#menu.open) #tutSkip,body.tut:has(#menu.open) #trnHud{display:none}
 #trnBar{display:flex;gap:6px;justify-content:center;margin-top:8px}#trnBar i{width:46px;height:6px;border-radius:3px;background:#2c3547}
 #trnBar i.on:nth-child(1){background:#b87333}#trnBar i.on:nth-child(2){background:#c9ced8}#trnBar i.on:nth-child(3){background:#e0b23a}
 .tgames{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.tgames{grid-template-columns:1fr}}
@@ -385,6 +388,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
         <button class="tile" data-mode="tour" data-info="8 sporcu, tek eleme: çeyrek final, yarı final, final. Madalya töreniyle."><b>Turnuva</b><i>8 sporcu · madalya töreni</i></button>
         <button class="tile" id="couchBtn" data-info="Aynı ekranda iki kişi: klavyeyi paylaşın ya da iki gamepad bağlayın."><b>2 Oyuncu</b><i>aynı ekranda karşılıklı</i></button>
         <button class="tile" data-mode="dummy" data-info="Rakip hareketsiz, süre yok: tekniklerini ve mesafeyi dene."><b>Serbest antrenman</b><i>rakip hareketsiz · süre yok</i></button>
+        <button class="tile" id="tutBtn" data-info="Temel hareketler adım adım: yürü, ön ve arka ayak, kafa tekmesi, dönerek tekme, blok."><b>Öğretici</b><i>temel hareketler · 2 dakika</i></button>
         <button class="tile" id="onlineBtn" disabled data-info="Çevrimiçi maç yakında."><b>Çevrimiçi</b><i>çok yakında</i></button>
       </div>
     </section>
@@ -468,6 +472,7 @@ body.ed #bar,body.ed #info,body.ed #board{display:none}
 </div>
 <div id="medalCap" aria-live="polite"></div>
 <div id="trnMenu" class="ovl" role="dialog" aria-label="Antrenman oyunları"><div class="card wide" id="trnCard"></div></div>
+<button id="tutSkip" type="button">Öğreticiyi geç ›</button>
 <div id="trnHud"><div class="th"><b id="trnTitle"></b><span id="trnTime"></span><span id="trnScore"></span></div><div id="trnPrompt"></div><div id="trnBar"><i></i><i></i><i></i></div></div>
 <div id="sets" class="ovl" role="dialog" aria-label="Ayarlar"><div class="card">
   <h2>AYARLAR</h2>
@@ -574,6 +579,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+// ---------- CrazyGames build: the page loader sets TKD_CG after the SDK's init ----------
+const CG = !!window.TKD_CG, CGS = CG && window.CrazyGames && window.CrazyGames.SDK;
+// saves go through the SDK's Data Module there (cloud-synced for signed-in players, localStorage for guests)
+const LS = (() => {
+  const ls = { getItem: k => { try { return localStorage.getItem(k); } catch { return null; } }, setItem: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, removeItem: k => { try { localStorage.removeItem(k); } catch {} } };
+  const d = CGS && CGS.data; if (!d) return ls;
+  return { getItem: k => { try { return d.getItem(k); } catch { return ls.getItem(k); } }, setItem: (k, v) => { try { d.setItem(k, v); } catch { ls.setItem(k, v); } }, removeItem: k => { try { d.removeItem(k); } catch { ls.removeItem(k); } } };
+})();
+const cgCall = (f) => { try { if (CGS && CGS.game) CGS.game[f](); } catch (e) {} };
+const cgMuted = () => { try { return !!(CGS && CGS.game && CGS.game.settings && CGS.game.settings.muteAudio); } catch { return false; } };
+if (CG) document.documentElement.classList.add('cg');
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -592,14 +608,14 @@ const flagImg = (c) => flagSrc(c) ? `<img class="flag" src="${flagSrc(c)}" alt="
 // ---------- renderer / scene ----------
 const canvas = document.getElementById('c');
 // the post chain renders into its own multisampled target, so the canvas itself only needs AA when the post chain is off
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: (() => { try { const q = JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; return q.quality === 'low' || q.post === false; } catch { return false; } })(), powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: (() => { try { const q = JSON.parse(LS.getItem('tkd-settings-v1')) || {}; return q.quality === 'low' || q.post === false; } catch { return false; } })(), powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
 const MOBILE = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch { return false; } })();   // phones: lighter athlete mesh, one quality step down to start
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 // ---------- settings (kept in localStorage) ----------
-const SET = Object.assign({ volM: 0.8, volC: 0.8, volS: 0.9, replay: true, roundSec: 60, shake: true, quality: 'auto', power: true, post: true, lang: 'en', touch: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
-const saveSet = () => { try { localStorage.setItem('tkd-settings-v1', JSON.stringify(SET)); } catch {} };
+const SET = Object.assign({ volM: 0.8, volC: 0.8, volS: 0.9, replay: true, roundSec: 60, shake: true, quality: 'auto', power: true, post: true, lang: 'en', touch: 'auto' }, (() => { try { return JSON.parse(LS.getItem('tkd-settings-v1')) || {}; } catch { return {}; } })());
+const saveSet = () => { try { LS.setItem('tkd-settings-v1', JSON.stringify(SET)); } catch {} };
 // ---------- language: English by default, Turkish on request ----------
 // The game text is written in Turkish; in English every text the page shows (menus, banners, messages,
 // tooltips) is translated as it appears, phrase by phrase. A few sentences whose word order differs are
@@ -610,6 +626,10 @@ const L = (tr, en) => (LANG === 'en' ? en : tr), LT = L;
 const I18N = (() => {
   const P = [
     // menu and overlays
+    ["Temel hareketler adım adım: yürü, ön ve arka ayak, kafa tekmesi, dönerek tekme, blok.", "The basics step by step: walking, front and rear leg, head kick, spinning kick, block."],
+    ["Öğreticiyi geç ›", "Skip tutorial ›"],
+    ["temel hareketler · 2 dakika", "the basics · 2 minutes"],
+    ["Öğretici", "Tutorial"],
     ["Kuşak kuşak yüksel: kulüpten dünya şampiyonasına dört kademe turnuva, yetenek ağacı, uzmanlıklar, antrenman oyunları ve mağaza.", "Rise belt by belt: four tournament tiers from the club to the world championships, skill tree, mastery, training games and the shop."],
     ["kuşak · turnuvalar · antrenman · mağaza", "belts · events · training · shop"],
     ["3 raunttan 2'yi alan kazanır. Kolay, orta ya da zor bir rakip seç.", "Best of three rounds. Pick an easy, medium or hard opponent."],
@@ -1344,7 +1364,7 @@ const LD_TIPS = { i: 0, tr: ['Dönerek tekmeler gövdeye 4, kafaya 5 puan.', 'Te
   'Tekmeyi basılı tutarsan yüklenir: daha sert ama rakip görür.', 'Aynı tekmeyi art arda atma, rakip okur ve tekme yumuşar.', 'Ön ayak dollyo ayağı indirmeden tekrar atılabilir.'],
   en: ['Spinning kicks score 4 to the trunk, 5 to the head.', 'A kick that lands fully extended on the middle of the sensor always scores.', 'Push kicks drive the opponent to the line: whoever crosses it gets a gam-jeom.',
   'Hold a kick to load it: harder, but the opponent sees it coming.', 'Repeating the same kick gets it read and it lands softer.', 'The front-leg roundhouse can be repeated without putting the foot down.'] };
-{ const tip = () => { const el = document.getElementById('ldTip'); if (!el) return; const lang = (() => { try { return JSON.parse(localStorage.getItem('tkd-settings-v1') || '{}').lang; } catch { return null; } })() || (navigator.language || 'tr').slice(0, 2);
+{ const tip = () => { const el = document.getElementById('ldTip'); if (!el) return; const lang = (() => { try { return JSON.parse(LS.getItem('tkd-settings-v1') || '{}').lang; } catch { return null; } })() || (navigator.language || 'tr').slice(0, 2);
     const T = lang === 'en' ? LD_TIPS.en : LD_TIPS.tr; el.textContent = T[LD_TIPS.i++ % T.length]; };
   tip(); LD_TIPS.id = setInterval(tip, 3200); }
 const fail = (err) => { const el = document.getElementById('ldStage'); if (el) el.textContent = 'Model yüklenemedi: ' + (err && err.message || err); };
@@ -1407,7 +1427,7 @@ const GEAR = { src: null, red: {} };
 // The gloves share one setting (the right glove mirrors the left). Edited in the gear editor, kept per browser.
 const GEAR_DEF = { helmet: { p: [0, -0.018, 0], s: [0.845, 0.845, 0.845], r: [0, 0, 0] }, hogu: { p: [0, 0.072, 0.004], s: [1, 1.145, 1.16], r: [5, 0, 0] }, glove: { p: [-0.048, 0.01, 0], s: [1.25, 1.25, 0.91], r: [0, 0, 0] } };   // fitted in the gear editor
 const GEAR_KEY = 'tkd-gear-v1';
-let GEAR_ADJ = (() => { const d = JSON.parse(JSON.stringify(GEAR_DEF)); try { const v = JSON.parse(localStorage.getItem(GEAR_KEY)); if (v) for (const k in d) if (v[k]) d[k] = { p: v[k].p || d[k].p, s: v[k].s || d[k].s, r: v[k].r || d[k].r }; } catch {} return d; })();
+let GEAR_ADJ = (() => { const d = JSON.parse(JSON.stringify(GEAR_DEF)); try { const v = JSON.parse(LS.getItem(GEAR_KEY)); if (v) for (const k in d) if (v[k]) d[k] = { p: v[k].p || d[k].p, s: v[k].s || d[k].s, r: v[k].r || d[k].r }; } catch {} return d; })();
 function gearMatrix(name, geo) {
   const a = GEAR_ADJ[name.startsWith('glove') ? 'glove' : name];
   if (!geo.boundingBox) geo.computeBoundingBox();
@@ -1471,7 +1491,9 @@ Promise.all([fetchModel(MOBILE ? 'athlete_lo.json' : 'athlete.json'), fetchModel
   calibrateMocap();
   fighter.position.x = -0.15; opp.position.x = OPP_X; updateOpponent(0, 0, false);
   if (TEST) { GAME.mode = 'dummy'; GAME.paused = false; document.getElementById('menu').classList.remove('open'); }
+  else if (!tutDone()) { document.getElementById('menu').classList.remove('open'); tutStart(); }   // first visit: straight into play
   else { showMenu(); if (!ME) openProfile(); }
+  if (CG) { cgCall('loadingStop'); try { CGS.game.addSettingsChangeListener(() => SND.levels()); } catch (e) {} }
   { const ld = document.getElementById('load'); document.getElementById('ldBar').style.width = '100%'; clearInterval(LD_TIPS.id); ld.classList.add('done'); setTimeout(() => ld.remove(), 500); }
   requestAnimationFrame(loop);
 }).catch(fail);
@@ -2085,10 +2107,10 @@ DEFAULTS = clone(KICKS);
 const kHash = (o) => { const t = JSON.stringify(o); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const DEF_HASH = {}; for (const k in DEFAULTS) DEF_HASH[k] = kHash(DEFAULTS[k]);
 try {
-  let sv = JSON.parse(localStorage.getItem(STORE) || 'null');
+  let sv = JSON.parse(LS.getItem(STORE) || 'null');
   if (!sv) {                                       // v3 saved every kick, frozen as it was: keep only the kicks made in the editor
-    const old = JSON.parse(localStorage.getItem(STORE_OLD) || 'null');
-    if (old) { sv = {}; for (const k in old) if (!DEFAULTS[k]) sv[k] = old[k]; localStorage.removeItem(STORE_OLD); }
+    const old = JSON.parse(LS.getItem(STORE_OLD) || 'null');
+    if (old) { sv = {}; for (const k in old) if (!DEFAULTS[k]) sv[k] = old[k]; LS.removeItem(STORE_OLD); }
   }
   if (sv) {
     for (const k in sv) if (DEFAULTS[k] && (!sv[k] || sv[k].baseHash !== DEF_HASH[k])) delete sv[k];
@@ -2138,7 +2160,7 @@ function saveKicks() { clearTimeout(saveT); saveT = setTimeout(() => { try {
     if (DEFAULTS[k]) { const { baseHash, ...rest } = KICKS[k]; if (kHash(rest) === DEF_HASH[k]) continue; out[k] = Object.assign({}, rest, { baseHash: DEF_HASH[k] }); }
     else out[k] = KICKS[k];
   }
-  localStorage.setItem(STORE, JSON.stringify(out));
+  LS.setItem(STORE, JSON.stringify(out));
 } catch (e) {} }, 250); }
 function samplePose(kick, t) {
   const K = kick.keys;
@@ -2576,7 +2598,7 @@ const SIMAPI = {
 function oppCheckHit(dt, pose, look) {
   if (!KICKS[O.kick].punch && !O.hitDone && O.t < KICKS[O.kick].hit[1]) { const j = legJammed(P2, O.leg, P1, O.kick, 1); if (j) { if (THRUST.has(reBase(O.kick))) { thrustPush(1, O.kick, j.c1.clone().lerp(j.c2, 0.5)); return true; } jamReact(1, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = O.leg, PU = KICKS[O.kick].punch, A = segA(P2, s, O.kick), T = segT(P2, s, O.kick), pv = O.prevFoot || [A, T];
-  const c = contactTest(pv[0], pv[1], A, T, hitShapes(P1), PU);
+  const c = contactTest(pv[0], pv[1], A, T, aimShapes(hitShapes(P1), O.kick, O.w, pv[1], T), PU);
   if (!c && !O.contact) {
     const at = O.t >= KICKS[O.kick].hit[0] && thrustContact(1, O.kick, A, T);
     if (at) { thrustPush(1, O.kick, at); return true; }
@@ -3073,7 +3095,7 @@ const kickCost = (name, w, mv) => (KICKS[name].cost ?? STAM.kick[name] ?? 10) + 
 const TOT = { wear: 0.055, hitWear: 0.1, roundBack: 15 };
 const capOf = (tot) => 35 + 65 * tot / 100;
 state.tot = 100;
-function spend(n) { if (TRN.on) return;            // training games: no fatigue, the drill is about the technique
+function spend(n) { if (TRN.on || TUT.on) return;            // training games: no fatigue, the drill is about the technique
   state.st = Math.max(0, state.st - n); state.tot = Math.max(0, state.tot - n * TOT.wear); state.stDelay = STAM.delay; }
 function oSpend(n) { O.st = Math.max(0, O.st - n); O.tot = Math.max(0, (O.tot ?? 100) - n * TOT.wear); O.stDelay = STAM.delay; }
 function tiredMsg(msg) {
@@ -3215,7 +3237,7 @@ function startKick(name, w = 0, mv = curMove(), charge = 0) {
   if (PK.locked(name) && GAME.mode === 'match') { tiredMsg(L('Bu teknik kilitli · yetenek ağacından aç', 'Locked technique · unlock it in the skill tree')); return; }
   if (state.kick) { state.queued = { name, w, mv, charge }; return true; }         // input buffer → chained on recovery
   if (state.st < 4) { tiredMsg('Stamina bitti — dur ve nefeslen'); return; }
-  const sp = KICKS[name].rekick || TRN.on ? { n: 0, speed: 1, cost: 1, power: 1 } : spamOf(state.spamLog || (state.spamLog = []), name, time);
+  const sp = KICKS[name].rekick || TRN.on || TUT.on ? { n: 0, speed: 1, cost: 1, power: 1 } : spamOf(state.spamLog || (state.spamLog = []), name, time);
   const cost = (kickCost(name, PAIRS[name] ? w : 0, mv) + (state.chaining ? STAM.chain : 0) + 8 * charge) * PK.cost * sp.cost;
   // not enough stamina: the kick still comes out, but slower and lower
   const tired = state.st < cost;
@@ -3495,7 +3517,7 @@ const HBX_DEF = [
   {"id": "face", "name": "Yüz", "bone": "head", "type": "sphere", "zone": "head", "p": [-0.006, 0.06, 0.085], "s": [0.085, 0, 0], "r": [0, 0, 0]}
 ];   // fitted in the hitbox editor
 const HBX_KEY = 'tkd-hitbox-v1';
-let HBX = (() => { try { const v = JSON.parse(localStorage.getItem(HBX_KEY)); if (Array.isArray(v) && v.length) return v; } catch {} return JSON.parse(JSON.stringify(HBX_DEF)); })();
+let HBX = (() => { try { const v = JSON.parse(LS.getItem(HBX_KEY)); if (Array.isArray(v) && v.length) return v; } catch {} return JSON.parse(JSON.stringify(HBX_DEF)); })();
 // 'none' panels (the spine) are markers only: the foot passes, no point, no stop
 const _bq = new THREE.Quaternion(), _bp = new THREE.Vector3();
 // world placement of every collider on a rig: centre, rotation, half sizes (box) or radius (sphere)
@@ -3532,7 +3554,7 @@ function hitShapes(R) {
     arms.push([f, h.clone().add(h.clone().sub(f).multiplyScalar(0.35))]);            // forearm + glove
   }
   // training games: the pad holder keeps the target open, the arms don't stop the foot
-  return { a: sp.clone().lerp(ch, -0.15), t: ch.clone().lerp(nk, 0.5), head: b.head.localToWorld(V(0, 0.1, 0.02)), fwd, arms: TRN.on && R === P2 ? [] : arms, cols: colliders(R) };
+  return { a: sp.clone().lerp(ch, -0.15), t: ch.clone().lerp(nk, 0.5), head: b.head.localToWorld(V(0, 0.1, 0.02)), fwd, arms: (TRN.on || TUT.on) && R === P2 ? [] : arms, cols: colliders(R) };
 }
 // closest points between segments p1q1 and p2q2 (Ericson, Real-Time Collision Detection 5.1.9)
 function segSeg(p1, q1, p2, q2) {
@@ -3625,7 +3647,7 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   const react0 = side ? playerReact : oppReact;
   if (c.z.arm) {                               // met a forearm / glove on the way: stopped, no point
     react0(false, true); push(side ? 0 : 1, kickName, false, 0.45); VFX.impact(c.z.c, 0.45, 'block');
-    if (side) spend(2); else oSpend(2); simRes(side, 'blok');
+    if (side) spend(2); else oSpend(2); simRes(side, 'blok'); if (side && TUT.on) tutBlock();
     say(side ? L('Kolunla kestin', 'Stopped on your arm') : L(NM(1) + ' kolla kesti', NM(1) + ' stopped it on the arm')); return;
   }
   if (c.z.back) {                              // on the spine: not a scoring area
@@ -3636,7 +3658,7 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   const react = side ? playerReact : oppReact;
   if (!tgt.kick && tgt.blockW > 0.6 && blockBand(tgt.lvl) === needBand(kickName, head)) {
     react(head, true); push(side ? 0 : 1, kickName, head, 0.6); VFX.impact(c.z.c, 0.5, 'block');
-    if (side) spend(3); else oSpend(3); simRes(side, 'blok');
+    if (side) spend(3); else oSpend(3); simRes(side, 'blok'); if (side && TUT.on) tutBlock();
     say(side ? 'Blokladın' : NM(1) + ' blokladı'); return;
   }
   // critical counters (closed stance = both fighters lead with the same foot):
@@ -3661,13 +3683,14 @@ function resolveHit(side, c, kickName, w, speed, charge, tired) {
   if (crit) q *= 1.3;
   if (vsPush) q *= 1.25;
   const need = head ? (tk ? THR.turnHead : THR.head) : (tk ? THR.turnBody : THR.body);
-  if (window.__hitHook) window.__hitHook(side, kickName, head, q / need, c.center, opp.position.x - fighter.position.x);
+  if (window.__hitHook) window.__hitHook(side, kickName, head, q / need, c.center, opp.position.x - fighter.position.x, c.z.col || c.z.name, w);
   if (SIM.run) (window.__qlog = window.__qlog || []).push([side, kickName, head ? 1 : 0, +(q / need).toFixed(3), +c.center.toFixed(2), +(speed / vrefOf(kickName, w)).toFixed(2)]);
   if (q < need) { simRes(side, 'zayif'); react(head, true); push(side ? 0 : 1, kickName, head, 0.5); VFX.impact(c.z.c, q / need, 'weak'); say(`${NM(side)} · temas zayıf, puan yok`); dud(c.z.c, side, q / need); return; }
   const pts = tk ? (head ? 5 : 4) : c.z.pts;              // WT: trunk 2, head 3, turning trunk 4, turning head 5
   simRes(side, 'puan', pts); if (tgt.kick) simFx(side, 'karsi');
   if (side === 0 && inCareer()) gainMastery(kickName, head ? 2 : 1);
   if (side === 0 && TRN.on) trnHit(kickName, head, pts);
+  if (side === 0 && TUT.on) tutHit(kickName, head, pts);
   VFX.impact(c.z.c, q / need, 'hit'); FX.word = crit ? 'KRİTİK' : powerWord(q / need);
   react(head); push(side ? 0 : 1, kickName, head, 0.8 + 0.4 * charge);
   showPts(side, pts, c.z.name + (tk ? ' · dönerek' : '') + (!side && state.move ? ' · ' + MOVES[state.move] : '') + (tgt.kick ? ' · karşı vuruş' : ''), c.z.c, tk ? 'turn' : head ? 'head' : 'body');
@@ -3830,11 +3853,20 @@ function thrustPush(side, kick, at) {
   (side ? playerReact : oppReact)(false, true); VFX.impact(at, 0.55, 'weak'); simRes(side, 'itti');
   if (!SIM.run) say(L(`${NM(side)} itti`, `${NM(side)} pushed`));
 }
+// a kick aimed at the head rises past the side of the trunk: while the foot is still going up, the trunk sensors
+// don't catch it (on the way down, or travelling level, they do). Without this, the swept foot path from one frame to
+// the next clipped the side sensors first and head kicks read as weak trunk contacts.
+const HEAD_AIM = new Set(['naeryo', 'bandae', 'bandae_fall', 'makas_head', 'dollyo_head']);
+function aimShapes(S, kick, w, prevTip, tip) {
+  const headAim = HEAD_AIM.has(kick) || ((kick === 'dollyo' || reBase(kick) === 'dollyo') && w > 0.5);
+  if (!headAim || !prevTip || tip.y - prevTip.y <= 0.004) return S;
+  return Object.assign({}, S, { cols: S.cols.filter(c => c.h.zone !== 'body') });
+}
 function checkHit(kickName, dt, pose, look) {
   if (!KICKS[kickName].punch && !state.hitDone && state.t < KICKS[kickName].hit[1]) { const j = legJammed(P1, state.leg, P2, kickName, 0); if (j) { if (THRUST.has(reBase(kickName))) { thrustPush(0, kickName, j.c1.clone().lerp(j.c2, 0.5)); return true; } jamReact(0, j.c1.clone().lerp(j.c2, 0.5)); return false; } }
   const s = state.leg, PU = KICKS[kickName].punch, A = segA(P1, s, kickName), T = segT(P1, s, kickName);
   const pv = state.prevFoot || [A, T];
-  const c = contactTest(pv[0], pv[1], A, T, hitShapes(P2), PU);
+  const c = contactTest(pv[0], pv[1], A, T, aimShapes(hitShapes(P2), kickName, state.w, pv[1], T), PU);
   if (!c && !state.contact) {
     const at = state.t >= KICKS[kickName].hit[0] && thrustContact(0, kickName, A, T);
     if (at) { thrustPush(0, kickName, at); return true; }
@@ -3978,7 +4010,7 @@ const SND = (() => {
   }
   function levels() {
     if (!ctx) return;
-    bus.master.gain.value = SET.volM; bus.crowd.gain.value = SET.volC * 0.9 * (ARENA_LOOK[ARENA.cur].crowd ?? 1);
+    bus.master.gain.value = cgMuted() ? 0 : SET.volM; bus.crowd.gain.value = SET.volC * 0.9 * (ARENA_LOOK[ARENA.cur].crowd ?? 1);
     bus.sfx.gain.value = SET.volS; bus.voice.gain.value = SET.volS * 0.55; bus.ref.gain.value = SET.volS;
   }
   // a recorded take of `name` (optionally one speaker's), or null
@@ -4596,6 +4628,7 @@ function loop() {
   if (MED.on) { medLoop(dt); POST.render(); requestAnimationFrame(loop); return; }
   pollPad();
   if (GAME.paused && GAME.mode !== 'menu') { frame(dt); POST.render(); requestAnimationFrame(loop); return; }   // paused match: frozen
+  if (CG) cgSync();
   if (HL.play) { hlStep(dt); POST.render(); requestAnimationFrame(loop); return; }
   if (reelWanted()) { if (!REEL.on) reelStart(); frame(dt); reelStep(dt); VFX.update(dt); POST.render(); requestAnimationFrame(loop); return; }   // frame(): canvas size, then the reel's camera
   else if (REEL.on) reelStop();
@@ -4614,6 +4647,7 @@ function loop() {
 function tick(dt) {
   if (SIM.bot && GAME.mode === 'match') botThink(dt);
   if (TRN.on) trnStep(dt);
+  if (TUT.on) tutStep(dt);
   VFX.update(dt);
   if (FX.stop > 0) { FX.stop -= dt; dt *= 0.06; }
   if (state.slow) dt *= 0.25;
@@ -5236,7 +5270,7 @@ function geJson() {
   const o = {}; for (const k in GEAR_ADJ) o[k] = { p: GEAR_ADJ[k].p.map(gr3), s: GEAR_ADJ[k].s.map(gr3), r: GEAR_ADJ[k].r.map(gr3) };
   return JSON.stringify(o);
 }
-function geRebuild() { GE.dirty = true; try { localStorage.setItem(GEAR_KEY, geJson()); } catch {} document.getElementById('geJson').value = JSON.stringify(JSON.parse(geJson()), null, 1).replace(/\n\s+(?=[\d\-\]])/g, ' '); }
+function geRebuild() { GE.dirty = true; try { LS.setItem(GEAR_KEY, geJson()); } catch {} document.getElementById('geJson').value = JSON.stringify(JSON.parse(geJson()), null, 1).replace(/\n\s+(?=[\d\-\]])/g, ' '); }
 function geSliders() {
   const a = GEAR_ADJ[GE.part], el = document.getElementById('geSliders');
   const val = (f, i) => f === 'su' ? (a.s[0] + a.s[1] + a.s[2]) / 3 : a[f][i];
@@ -5341,7 +5375,7 @@ const HB_SL = [
   ['Boyut (yarım, m)', [['X', 's', 0], ['Y', 's', 1], ['Z', 's', 2]], 0.01, 0.35, 0.002],
   ['Dönüş °', [['X', 'r', 0], ['Y', 'r', 1], ['Z', 'r', 2]], -90, 90, 1],
 ];
-function hbSave() { try { localStorage.setItem(HBX_KEY, JSON.stringify(HBX)); } catch {} document.getElementById('hbJson').value = JSON.stringify(HBX.map(h => ({ ...h, p: h.p.map(gr3), s: h.s.map(gr3), r: h.r.map(gr3) }))); }
+function hbSave() { try { LS.setItem(HBX_KEY, JSON.stringify(HBX)); } catch {} document.getElementById('hbJson').value = JSON.stringify(HBX.map(h => ({ ...h, p: h.p.map(gr3), s: h.s.map(gr3), r: h.r.map(gr3) }))); }
 function hbUI() {
   HBE.sel = Math.max(0, Math.min(HBX.length - 1, HBE.sel));
   const h = HBX[HBE.sel];
@@ -5412,6 +5446,91 @@ function hbLoop(dt) {
   hbDraw([P1], HBE.sel);
   updateReferee(dt, 0); frame(dt); renderer.render(scene, camera);
 }
+// ---------- tutorial: new players land straight in it, no menu and no profile first ----------
+// Six short steps against the pad holder, with the buttons on screen; then the first real match against an easy opponent.
+const TUT_KEY = 'tkd-tut-v1';
+const TUT = { on: false, i: 0 };
+const tutDone = () => { try { return !!LS.getItem(TUT_KEY); } catch { return true; } };
+const TUT_STEPS = [
+  { id: 'move', tr: 'Yürü', en: 'Walk', htr: 'Rakibe yaklaş, sonra geri çekil', hen: 'Step in, then back off' },
+  { id: 'front', kick: 'dollyo_front', need: 2, tr: 'Ön ayak tekmesi', en: 'Front-leg kick', htr: 'Gövdeye iki kez vur', hen: 'Land it on the trunk twice' },
+  { id: 'rear', kick: 'dollyo', need: 2, tr: 'Arka ayak tekmesi', en: 'Rear-leg kick', htr: 'Daha güçlü, biraz daha yavaş. İki kez vur', hen: 'Stronger, a little slower. Land it twice' },
+  { id: 'head', kick: 'dollyo', head: true, need: 1, d: 1.27, tr: 'Kafa tekmesi', en: 'Head kick', htr: 'Kafaya 3 puan', hen: '3 points to the head' },
+  { id: 'spin', kick: 'dwi', need: 1, tr: 'Dönerek tekme', en: 'Spinning kick', htr: 'Dönerek tekmeler 4 puan', hen: 'Spinning kicks score 4' },
+  { id: 'block', need: 1, tr: 'Blok', en: 'Block', htr: 'Rakip tekme atacak: zamanında blok yap', hen: 'Your opponent will kick: block it in time' },
+];
+function tutTempMe() {
+  const lang = (navigator.language || 'en').toLowerCase(), reg = lang.split('-')[1] || '';
+  const BY = { tr: 'TUR', de: 'GER', fr: 'FRA', es: 'ESP', it: 'ITA', pt: 'BRA', ko: 'KOR', ja: 'JPN', zh: 'CHN', nl: 'NED', pl: 'POL', ar: 'KSA', fa: 'IRI' };
+  const RG = { us: 'USA', gb: 'GBR', ca: 'CAN', au: 'AUS', mx: 'MEX', ar: 'ARG', co: 'COL', br: 'BRA', in: 'IND', ph: 'PHI', th: 'THA', vn: 'VIE' };
+  return { name: L('SPORCU', 'PLAYER'), code: RG[reg] || BY[lang.slice(0, 2)] || 'USA', look: pickedLook() || 'auto', temp: true };
+}
+function tutStart() {
+  if (!ME) ME = tutTempMe();
+  if (CG && ME.temp) try { CGS.user.getUser().then(u => { const n = u && cleanName(u.username); if (n && nameOk(n) && ME && ME.temp) { ME.name = n; ME.acct = true; if (TUT.on) setNames(ME, { name: L('HEDEF', 'TARGET'), code: '' }); } }).catch(() => {}); } catch (e) {}
+  TIMERS.length = 0; startMode('dummy');
+  Object.assign(TUT, { on: true, i: 0, n: 0, t: 0, msgT: 0, mv: { fwd: 0, back: 0, x0: fighter.position.x }, kickT: 0, done: false });
+  state.st = 100; state.tot = 100; state.spamLog = [];
+  document.body.classList.add('trn', 'tut'); document.getElementById('trnTitle').textContent = L('ÖĞRETİCİ', 'TUTORIAL'); document.getElementById('trnScore').textContent = '';
+  tutShow();
+}
+function tutKeys(st) {
+  if (st.id === 'move') return padOn ? `<kbd>${L('Sol çubuk', 'Left stick')}</kbd>` : `<kbd>←</kbd> <kbd>→</kbd>`;
+  if (st.id === 'block') return padOn ? `<kbd>LB</kbd> / <kbd>LT</kbd>` : `<kbd>Space</kbd> <em>(${L('↑ kafa · ↓ gövde', '↑ head · ↓ trunk')})</em>`;
+  return keysHTML(st.kick, st.head);
+}
+function tutShow() {
+  const st = TUT_STEPS[TUT.i];
+  document.getElementById('trnTime').textContent = `${TUT.i + 1}/${TUT_STEPS.length}`;
+  const cnt = st.need > 1 ? ` <small style="display:inline;margin:0">${TUT.n}/${st.need}</small>` : '';
+  trnSay(`${esc(L(st.tr, st.en))}${cnt}<span class="keys">${tutKeys(st)}</span><small>${esc(L(st.htr, st.hen))}</small>`);
+}
+function tutNext() {
+  TUT.i++; TUT.n = 0;
+  if (TUT.i >= TUT_STEPS.length) { tutFinish(); return; }
+  TUT.wait = 0.9; trnSay(`<span class="ok">✓ ${L('Harika', 'Nice')}</span>`);
+  if (TUT_STEPS[TUT.i].id === 'block') TUT.kickT = 1.8;
+}
+function tutStep(dt) {
+  if (GAME.mode !== 'dummy' || TUT.done) return;
+  TUT.t += dt;
+  if (TUT.wait > 0) { TUT.wait -= dt; if (TUT.wait <= 0) tutShow(); return; }   // after the "nice" flash, the next step
+  const st = TUT_STEPS[TUT.i];
+  if (st.id === 'move') {
+    const dx = fighter.position.x - TUT.mv.x0;
+    TUT.mv.fwd = Math.max(TUT.mv.fwd, dx); if (TUT.mv.fwd > 0.3) TUT.mv.back = Math.max(TUT.mv.back, TUT.mv.fwd - dx);
+    if (TUT.mv.fwd > 0.3 && TUT.mv.back > 0.25) tutNext();
+    return;
+  }
+  // the pad holder keeps the distance this technique lands cleanly from (or stands in reach for the block)
+  const d = st.id === 'block' ? 1.15 : (st.d ?? SWEET[st.kick] ?? 1.15);
+  if (!state.kick && !state.dash && !O.kick) {
+    // every kick carries the player forward: like a referee recentring them, both glide back towards the middle
+    const ex = fighter.position.x - (COURT_X - 0.6);
+    if (ex > 0.02) { const m = Math.min(ex, dt * 1.1); fighter.position.x -= m; opp.position.x -= m; for (const sd of 'LR') { FEET[sd].x -= m; OFEET[sd].x -= m; } }
+    const dx = fighter.position.x + d - opp.position.x;
+    if (Math.abs(dx) > 0.01) { const m = Math.sign(dx) * Math.min(Math.abs(dx), dt * 2.2); opp.position.x += m; for (const sd of 'LR') OFEET[sd].x += m; }
+  }
+  if (st.id === 'block' && !O.kick && !isDown(1) && (TUT.kickT -= dt) <= 0) { aiKick(['dollyo', 0]); TUT.kickT = 2.6; }
+}
+function tutHit(k, head, pts) {
+  const st = TUT_STEPS[TUT.i]; if (!st || !st.kick || TUT.wait > 0 || pts <= 0) return;
+  const b = reBase(k);
+  const ok = st.id === 'head' ? head : st.id === 'spin' ? famOf(b) === 'spin' : b === st.kick && !head;
+  if (!ok) return;
+  if (++TUT.n >= st.need) tutNext(); else tutShow();
+}
+function tutBlock() { const st = TUT_STEPS[TUT.i]; if (st && st.id === 'block' && !(TUT.wait > 0)) tutNext(); }
+function tutEnd() {
+  TUT.on = false; document.body.classList.remove('trn', 'tut'); trnSay('');
+  try { LS.setItem(TUT_KEY, '1'); } catch (e) {}
+}
+function tutFinish() {
+  TUT.done = true; trnSay(`<span class="ok">${L('Hazırsın!', 'You are ready!')}</span><small>${L('İlk maçın başlıyor: 3 raunttan 2', 'Your first match: best of three rounds')}</small>`);
+  setTimeout(() => { if (!TUT.on) return; tutEnd(); startMode('match', 'easy'); }, 1800);
+}
+document.getElementById('tutBtn').addEventListener('click', () => tutStart());
+document.getElementById('tutSkip').addEventListener('click', () => { if (!TUT.on) return; tutEnd(); TIMERS.length = 0; startMode('match', 'easy'); });
 // ---------- training games: pads, the distance ladder, the combo exam ----------
 // Played against the pad holder (the training target). Bronze / silver / gold by score; a better medal than before
 // pays XP once (a first gold also a skill point), and every clean hit adds mastery to its family (up to 12 a session).
@@ -5590,6 +5709,7 @@ function medalMesh(kind) {
   return g;
 }
 function medalCeremony(note) {
+  if (CG) cgCall('happytime');
   const ids = medalists(); if (ids.length < 2) { showBracket(note); return; }
   MED.on = true; MED.t = 0; MED.note = note; MED.ids = ids; MED.got = []; MED.done = false;
   hideMenu(); GAME.mode = 'medal'; document.body.classList.add('medal');
@@ -5728,7 +5848,8 @@ function dizzy() {
 }
 function hud() {
   dizzy();
-  document.body.classList.toggle('playing', (GAME.mode === 'match' || GAME.mode === 'dummy') && !GAME.paused && !menuOpen());
+  const playing = (GAME.mode === 'match' || GAME.mode === 'dummy') && !GAME.paused && !menuOpen();
+  document.body.classList.toggle('playing', playing);
   const fb = state.st / STAM.max, fr = O.st / STAM.max;
   const b = document.getElementById('stB'), r = document.getElementById('stR');
   document.getElementById('capB').style.width = (100 - capOf(state.tot)).toFixed(1) + '%';
@@ -5752,6 +5873,13 @@ const GAME = { mode: 'menu', paused: true, phase: 'idle', round: 1, time: 60, wi
 const TIMERS = [];
 const later = (sec, fn) => TIMERS.push({ t: sec, fn });
 function runTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) if ((TIMERS[i].t -= dt) <= 0) { const f = TIMERS[i].fn; TIMERS.splice(i, 1); f(); } }
+// CrazyGames: gameplayStart while a bout or the training is running, gameplayStop on menus, pause and between modes
+// (checked every frame from the main loop, which also runs while paused)
+const CGP = { on: false };
+function cgSync() {
+  const playing = (GAME.mode === 'match' || GAME.mode === 'dummy') && !GAME.paused && !menuOpen() && !HL.play && !MED.on;
+  if (playing !== CGP.on) { CGP.on = playing; cgCall(playing ? 'gameplayStart' : 'gameplayStop'); }
+}
 function canAct() { return !GAME.paused && !(state.stun > 0) && (GAME.mode === 'dummy' || (GAME.mode === 'match' && GAME.phase === 'fight')); }
 let bannerId = 0;
 function banner(html, sec) {          // timed in game time, so it pauses with the game
@@ -5897,6 +6025,7 @@ function showMenu(sub) {
   document.getElementById('menu').classList.add('open');
   menuShow(MNAV.stack[0]);
   reelLoad();
+  if (ME && ME.temp && !inGame && !TUT.on) setTimeout(() => { if (menuOpen() && ME && ME.temp) openProfile(); }, 900);
 }
 function hideMenu() { reelStop(); document.getElementById('menu').classList.remove('open'); GAME.paused = false; clock.getDelta(); }
 document.querySelectorAll('#menu [data-go]').forEach(b => b.addEventListener('click', () => menuGo(b.dataset.go)));
@@ -5905,7 +6034,7 @@ document.getElementById('menu').addEventListener('mouseover', (e) => { const b =
 document.getElementById('hlSave').addEventListener('click', hlDownload);
 document.getElementById('setBtn2').addEventListener('click', () => document.getElementById('setBtn').click());
 document.getElementById('quitBtn').addEventListener('click', () => {
-  TIMERS.length = 0; if (TRN.on) trnStop(false); TOUR.on = false; COUCH.on = false; P2C.on = false;
+  TIMERS.length = 0; if (TRN.on) trnStop(false); if (TUT.on) tutEnd(); TOUR.on = false; COUCH.on = false; P2C.on = false;
   GAME.mode = 'menu'; GAME.phase = 'idle'; hlReset(); resetFighters(-0.15, OPP_X); document.body.classList.remove('playing'); showMenu();
 });
 function startMode(m, lv) {
@@ -5981,18 +6110,18 @@ const SURNAMES = { KOR: ['KIM', 'LEE', 'PARK', 'CHOI', 'JUNG'], CHN: ['ZHANG', '
   KSA: ['ALQAHTANI', 'ALHARBI'], UAE: ['ALMANSOORI', 'ALNUAIMI'], TUR: ['YILMAZ', 'KAYA', 'DEMİR', 'ŞAHİN', 'ÇELİK'] };
 const PROFILE_KEY = 'tkd-profile-v1';
 let ME = null;
-try { ME = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) {}
+try { ME = JSON.parse(LS.getItem(PROFILE_KEY) || 'null'); } catch (e) {}
 const NM = (i) => PLAY.names[i];
 const LOOK_KEY = 'tkd-look-v1';
-const pickedLook = () => { try { return localStorage.getItem(LOOK_KEY); } catch { return null; } };
+const pickedLook = () => { try { return LS.getItem(LOOK_KEY); } catch { return null; } };
 function charTxt() { const el = document.getElementById('charTxt'); if (!el) return; const l = LOOKS.find(x => x.id === myLook()); el.textContent = l ? '· ' + L(l.tr, l.en) : ''; }
 function openChars() {
   const cur = myLook();
   document.getElementById('charList').innerHTML = LOOKS.map((l, i) => `<button data-look="${l.id}" class="${l.id === cur ? 'on' : ''}"><img src="char_${l.id}.jpg" alt=""><b>${i + 1}</b><i>${esc(L(l.tr, l.en))}</i></button>`).join('');
   document.querySelectorAll('#charList [data-look]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.look;
-    try { localStorage.setItem(LOOK_KEY, id); } catch {}
-    if (ME) { ME.look = id; try { localStorage.setItem(PROFILE_KEY, JSON.stringify(ME)); } catch {} }
+    try { LS.setItem(LOOK_KEY, id); } catch {}
+    if (ME) { ME.look = id; try { LS.setItem(PROFILE_KEY, JSON.stringify(ME)); } catch {} }
     applyLook(P1, id); charTxt();
     document.querySelectorAll('#charList [data-look]').forEach(x => x.classList.toggle('on', x === b));
   }));
@@ -6001,6 +6130,21 @@ function openChars() {
 document.getElementById('charBtn').addEventListener('click', openChars);
 document.getElementById('charBack').addEventListener('click', () => document.getElementById('chars').classList.remove('open'));
 const myLook = () => ME && ME.look && ME.look !== 'auto' ? ME.look : pickedLook() || lookFor(ME ? ME.code : 'TUR', ME ? ME.name : '');
+// names show on the scoreboard and the hall screens: refuse common slurs and swear words (several languages, leetspeak folded)
+const BAD_NAMES = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fagg', 'whore', 'slut', 'rape', 'nazi', 'hitler', 'porn', 'penis', 'vagina',
+  'orospu', 'siktir', 'sikerim', 'sikis', 'yarrak', 'amcik', 'ibne', 'kahpe', 'gavat', 'pezevenk', 'yavsak', 'kaltak', 'amina', 'anani',
+  'puta', 'mierda', 'pendejo', 'maricon', 'scheisse', 'hure', 'fotze', 'wichser', 'arschloch', 'merde', 'putain', 'salope', 'connard', 'encule', 'caralho', 'porra', 'buceta', 'viado'];
+function nameOk(n) {
+  const norm = (t) => t.toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ç/g, 'c').replace(/ö/g, 'o').replace(/ü/g, 'u')
+    .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
+  const words = String(n).split(/[\s.\-_]+/).map(norm).filter(Boolean), joined = norm(String(n));
+  return !BAD_NAMES.some(raw => {
+    const w = norm(raw);
+    if (w.length >= 6) return joined.includes(w);                    // long, unmistakable: anywhere
+    // short ones only as a whole word (or spelled out letter by letter), so REPUTATION or SHITAKE stay fine
+    return words.some(t => t === w || (t.startsWith(w) && t.length <= w.length + 2)) || joined === w;
+  });
+}
 const cleanName = (t) => String(t || '').replace(/[^\p{L}\p{N} .\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).toLocaleUpperCase('tr-TR');
 function setNames(a, b) {
   O.spec = b && b.spec ? b.spec : null;
@@ -6303,7 +6447,7 @@ function fillLooks() {
 function openProfile(after) {
   profAfter = after || null;
 
-  document.getElementById('pName').value = ME ? ME.name : '';
+  document.getElementById('pName').value = ME && (!ME.temp || ME.acct) ? ME.name : '';   // the tutorial's stand-in name isn't theirs (their account name is)
   document.getElementById('pNat').value = ME ? ME.code : 'TUR'; pFlag();
   document.getElementById('prof').classList.add('open');
   setTimeout(() => document.getElementById('pName').focus(), 0);
@@ -6313,9 +6457,10 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = cleanName(document.getElementById('pName').value);
   if (!name) { document.getElementById('pName').focus(); return; }
+  if (!nameOk(name)) { const el = document.getElementById('pName'); el.value = ''; el.placeholder = L('Bu ad kullanılamaz', 'This name is not allowed'); el.focus(); return; }
   ME = { name, code: document.getElementById('pNat').value, look: ME && ME.look || pickedLook() || 'auto' };
   applyLook(P1, myLook()); charTxt();
-  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(ME)); } catch (err) {}
+  try { LS.setItem(PROFILE_KEY, JSON.stringify(ME)); } catch (err) {}
   meTxt(); document.getElementById('prof').classList.remove('open');
   const f = profAfter; profAfter = null; if (f) f();
 });
@@ -6343,7 +6488,8 @@ document.getElementById('profForm').addEventListener('submit', (e) => {
   document.getElementById('rotOk').addEventListener('click', () => document.body.classList.add('portraitOk'));
   const fsSync = () => document.body.classList.toggle('fs', fsOn());
   document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
-  if (matchMedia('(pointer: coarse)').matches && canFull) {
+  if (CG) fsBtn.hidden = true;
+  if (!CG && matchMedia('(pointer: coarse)').matches && canFull) {
     document.body.classList.add('needTap');
     document.getElementById('tapStart').addEventListener('click', () => { document.body.classList.remove('needTap'); goFull(); });
   }
@@ -6512,8 +6658,8 @@ function adjStep(A, d, t, hit0, dt, ks) {
 }
 const reMax = (k) => { const f = famOf(k), m = mastery(0, k); return f === 'dollyo' ? 2 + (m >= 1) + (m >= 4) : f === 'straight' ? 2 + (m >= 1) + (m >= 4) : 2; };
 const newCareer = () => ({ xp: 0, sp: 0, ranks: { power: 0, speed: 0, cond: 0, flex: 0, def: 0 }, unlocks: [], w: 0, l: 0, titles: [0, 0, 0, 0], mastery: {}, trn: {} });
-let CAREER = (() => { try { return Object.assign(newCareer(), JSON.parse(localStorage.getItem(CAREER_KEY)) || {}); } catch { return newCareer(); } })();
-const saveCareer = () => { try { localStorage.setItem(CAREER_KEY, JSON.stringify(CAREER)); } catch {} };
+let CAREER = (() => { try { return Object.assign(newCareer(), JSON.parse(LS.getItem(CAREER_KEY)) || {}); } catch { return newCareer(); } })();
+const saveCareer = () => { try { LS.setItem(CAREER_KEY, JSON.stringify(CAREER)); } catch {} };
 const beltOf = (xp) => { let b = 0; BELTS.forEach((B2, i) => { if (xp >= B2.xp) b = i; }); return b; };
 const inCareer = () => TOUR.on && TOUR.career != null;
 // the player's modifiers: neutral outside the career
@@ -6606,11 +6752,11 @@ const ENTRANCES = [
 ];
 const SHOP_KEY = 'tkd-shop-v1';
 const newShop = () => ({ coins: 0, owned: ['base', 'fists', 'bounce'], skin: 'base', cel: 'fists', ent: 'bounce' });
-let SHOP = (() => { try { return Object.assign(newShop(), JSON.parse(localStorage.getItem(SHOP_KEY)) || {}); } catch { return newShop(); } })();
+let SHOP = (() => { try { return Object.assign(newShop(), JSON.parse(LS.getItem(SHOP_KEY)) || {}); } catch { return newShop(); } })();
 { let back = 0; for (const id in RETIRED) if (SHOP.owned.includes(id)) { back += RETIRED[id]; SHOP.owned = SHOP.owned.filter(x => x !== id); }
   if (SHOP.skin !== 'base') SHOP.skin = 'base';
-  if (back) { SHOP.coins += back; SHOP.refund = (SHOP.refund || 0) + back; try { localStorage.setItem(SHOP_KEY, JSON.stringify(SHOP)); } catch {} } }
-const saveShop = () => { try { localStorage.setItem(SHOP_KEY, JSON.stringify(SHOP)); } catch {} showCoins(); };
+  if (back) { SHOP.coins += back; SHOP.refund = (SHOP.refund || 0) + back; try { LS.setItem(SHOP_KEY, JSON.stringify(SHOP)); } catch {} } }
+const saveShop = () => { try { LS.setItem(SHOP_KEY, JSON.stringify(SHOP)); } catch {} showCoins(); };
 const showCoins = () => { const el = document.getElementById('coinTxt'); if (el) el.textContent = '🪙 ' + SHOP.coins; };
 function addCoins(n) { if (!n || SIM.run) return ''; SHOP.coins += n; saveShop(); return `+${n} 🪙`; }
 showCoins();
@@ -6778,7 +6924,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { REEL, hlImport, hlNodes, SLIDEX: () => SLIDE, cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { TUT, REEL, hlImport, hlNodes, SLIDEX: () => SLIDE, cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
