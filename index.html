@@ -4442,7 +4442,7 @@ const NET = (() => {
 function openLobby() { renderLobby(); document.getElementById('lobby').classList.add('open'); }
 function renderLobby() {
   const el = document.getElementById('lobbyCard'); if (!el) return;
-  const link = NET.code ? location.origin + location.pathname + '?oda=' + NET.code + (location.search.includes('local') ? '&local' : '') : '';
+  const link = NET.code ? location.origin + location.pathname + '?oda=' + NET.code + (new URLSearchParams(location.search).has('local') ? '&local' : '') : '';
   let h = `<h2 style="margin:0">${L('ÇEVRİMİÇİ', 'ONLINE')}</h2>`;
   if (!NET.on) {
     h += `<p style="margin:0;color:var(--dim);font-size:14px">${L('Oda kur ve kodu arkadaşına gönder, ya da onun koduyla katıl. Bağlantı doğrudan ikiniz arasında kurulur.', 'Open a room and send the code to a friend, or join with theirs. The connection runs directly between the two of you.')}</p>
@@ -4670,7 +4670,8 @@ const GE = { on: false, part: 'helmet', pose: 't', t: 0, dirty: false, red: fals
 const HBE = { on: false, sel: 0, pose: 'stance', t: 0 };
 const MED = { on: false, t: 0, src: null };
 let time = 0, first = true;
-const TEST = location.search.includes('test');
+// exact ?test key only, never on CrazyGames: their preview/QA URLs carry parameters with "test" in them, which used to freeze the game
+const TEST = !CG && new URLSearchParams(location.search).has('test');
 // a throw inside one frame used to end the requestAnimationFrame chain: the HUD stayed, the 3D scene froze or never came
 function loop() {
   try { loopBody(); }
