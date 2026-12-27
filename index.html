@@ -907,6 +907,7 @@ const POST = (() => {
       const c = api.chk; if (c.ok >= 3 || c.n > 40) return;
       const now = performance.now(); if (now - c.t < 700) return; c.t = now;
       if (document.getElementById('load')) return;                     // still on the loading screen
+      { const gl = renderer.getContext(); if (gl.drawingBufferWidth < 64 || gl.drawingBufferHeight < 64 || document.hidden) return; }   // hidden or zero-size frame (CrazyGames iframe before layout)
       c.n++;
       try {
         if (!api.flat()) { c.ok++; return; }
