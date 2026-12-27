@@ -610,6 +610,26 @@ const canvas = document.getElementById('c');
 // the post chain renders into its own multisampled target, so the canvas itself only needs AA when the post chain is off
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: (() => { try { const q = JSON.parse(LS.getItem('tkd-settings-v1')) || {}; return q.quality === 'low' || q.post === false; } catch { return false; } })(), powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
+// ---------- on-screen error report: a blank game with no clue is impossible to fix from a player's screenshot ----------
+const ERRBOX = (() => {
+  let box = null, n = 0;
+  const show = (msg) => {
+    if (n++ > 4) return;
+    if (!box) {
+      box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:8px;bottom:8px;max-width:min(560px,90vw);z-index:99999;background:rgba(120,10,20,.92);color:#fff;font:12px/1.35 monospace;padding:8px 26px 8px 10px;border-radius:6px;white-space:pre-wrap;pointer-events:auto';
+      const x = document.createElement('b'); x.textContent = '×'; x.style.cssText = 'position:absolute;right:8px;top:4px;cursor:pointer;font-size:16px';
+      x.onclick = () => box.remove(); box.appendChild(x); document.body.appendChild(box);
+    }
+    const l = document.createElement('div'); l.textContent = String(msg).slice(0, 300); box.appendChild(l);
+  };
+  addEventListener('error', (e) => show((e.message || 'error') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')));
+  addEventListener('unhandledrejection', (e) => show('promise: ' + ((e.reason && (e.reason.message || e.reason)) || '?')));
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); show('WebGL context lost — reload the page'); });
+  try { const gl = renderer.getContext(); const d = gl.getExtension('WEBGL_debug_renderer_info'); ERR_GPU = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; } catch {}
+  return { show };
+})();
+var ERR_GPU = '';
 const MOBILE = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch { return false; } })();   // phones: lighter athlete mesh, one quality step down to start
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -866,7 +886,38 @@ const POST = (() => {
   { const bs = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bs(Math.max(2, w / 2), Math.max(2, h / 2)); }   // the glow is soft anyway: work at half size
   const api = { on: true, comp, bloom,
     setSize(w, h) { comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(w, h); },
-    render() { if (api.on && SET.post) comp.render(); else renderer.render(scene, camera); } };
+    render() {
+      if (!(api.on && SET.post && !api.broken)) { renderer.render(scene, camera); return; }
+      try { comp.render(); } catch (e) { ERRBOX.show('post: ' + (e && e.message || e)); if (++api.throws >= 3) api.fail('throw'); renderer.render(scene, camera); return; }
+      api.check();
+    },
+    // some GPUs / browsers (multisampled half-float targets) give a flat, empty picture through the post chain:
+    // sample the result now and then; if it is flat while a plain render of the same view is not, drop post for good
+    chk: { t: 0, n: 0, ok: 0 }, throws: 0,
+    flat() {
+      const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4);
+      let lo = 255, hi = 0;
+      for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) {
+        gl.readPixels((w * i / 6) | 0, (h * j / 6) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const l = px[0] + px[1] + px[2]; lo = Math.min(lo, l); hi = Math.max(hi, l);
+      }
+      return hi - lo < 12;
+    },
+    check() {
+      const c = api.chk; if (c.ok >= 3 || c.n > 40) return;
+      const now = performance.now(); if (now - c.t < 700) return; c.t = now;
+      if (document.getElementById('load')) return;                     // still on the loading screen
+      c.n++;
+      try {
+        if (!api.flat()) { c.ok++; return; }
+        renderer.setRenderTarget(null); renderer.render(scene, camera);  // same view without post
+        if (!api.flat()) api.fail('flat');
+      } catch (e) {}
+    },
+    fail(why) {
+      api.broken = true; console.warn('post effects disabled:', why);
+      SET.post = false; saveSet();                                       // next load also gets a plain, antialiased canvas
+    } };
   return api;
 })();
 
@@ -4619,7 +4670,16 @@ const HBE = { on: false, sel: 0, pose: 'stance', t: 0 };
 const MED = { on: false, t: 0, src: null };
 let time = 0, first = true;
 const TEST = location.search.includes('test');
+// a throw inside one frame used to end the requestAnimationFrame chain: the HUD stayed, the 3D scene froze or never came
 function loop() {
+  try { loopBody(); }
+  catch (e) {
+    ERRBOX.show((e && e.message || e) + (e && e.stack ? '\n' + String(e.stack).split('\n').slice(1, 3).join('\n') : '') + (ERR_GPU ? '\nGPU: ' + ERR_GPU : ''));
+    try { POST.render(); } catch {}
+    if (!(TEST || SIM.run)) requestAnimationFrame(loop);
+  }
+}
+function loopBody() {
   if (TEST || SIM.run) return;
   let dt = Math.min(clock.getDelta(), 1 / 15);
   if (ED.on) { edLoop(dt); requestAnimationFrame(loop); return; }
@@ -6924,7 +6984,7 @@ function checkHitDry(kickName) {
   return zones().map(z => { const c = z.c; return +new THREE.Line3(A, T).closestPointToPoint(c, true, V()).distanceTo(c).toFixed(3) - z.r; });
 }
 window.__sim = SIMAPI;
-window.__dbg = { TUT, REEL, hlImport, hlNodes, SLIDEX: () => SLIDE, cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
+window.__dbg = { POST, TUT, REEL, hlImport, hlNodes, SLIDEX: () => SLIDE, cancelKick, cancelOppKick, TRN, trnStart, trnStop, trnHit, openTraining, gainMastery, mastery, famOf, reMax, getCareer: () => CAREER, MED, medalCeremony, TOUR, RG, AQ, VREF, footT, P1, P2, setArena, SETX: () => SET, runTech, hitShapes, applyLook, buildGear, openGear, GE, GEAR_ADJ: () => GEAR_ADJ, STANCE, fixAngles, NET, P2C, COUCH, p2Down, p2Up, SND, HL, playHighlights, hlPick, timeX: () => time, endMatch, SHOPX: () => SHOP, openShop, applySkin, ENT, addCoins, keys, get dash() { return state.dash; }, CAREERX: () => CAREER, openCareer, perks, PKX: () => PK, I18N, TIMERS, COURT_X, sampleKick, PAIRS, COUNTX: () => COUNT, GJQ, RS, SET, VFX, GAMEX: () => GAME, TOUR, AI_LEVELS, setAIL: (l) => (AIL = AI_LEVELS[l]), PLAY, get ME() { return ME; }, newTournament, finishRound, tourAfterMatch, showBracket, CREACT, coachReact, kickReach, tooClose, CER, END, COACH, CB, CR, cerUpdate, updateCoaches, critical, getCount: () => COUNT, mashPress, FX, penalty, outOfBounds, capOf, REF, refPlay, kalyeo, knockdown, isDown, impact, THR, VREF, stun, checkClash, GAME, O, aiKick, updatePlayerZones, startMode, endRound, showMenu, hideMenu, updateOpponent, PZ, hud, mirrorPose, switchStance, startDash, FEET, ED, openEditor, select, setMode, tc, proxy, handleMeshes, renderTrack, snap, state, B, startKick, KICKS, applyPose, samplePose, idlePose, fighter, opp, P2, RF, zones, SB, camera, renderer, scene, frame, controls };
 </script>
 </body>
 </html>
